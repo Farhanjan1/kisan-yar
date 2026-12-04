@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -187,7 +188,7 @@ fun DashboardHeaderCard(
             }
             IconButton(onClick = onSettings) {
                 Icon(
-                    androidx.compose.material.icons.Icons.Filled.Settings,
+                    Icons.Filled.Settings,
                     contentDescription = "Settings", tint = Color.White,
                     modifier = Modifier.size(28.dp)
                 )
@@ -529,7 +530,7 @@ fun EmptyText(lang: String) {
 }
 
 @Composable
-fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GoldButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
@@ -539,7 +540,7 @@ fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
 }
 
 @Composable
-fun GreenButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GreenButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Button(
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
