@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash / opening image: the user's logo (splash_logo.jpg, landscape
+     1408x768) centred on a matching deep-green background. The bitmap is
+     never stretched: it is drawn at a fixed dp size that keeps its own
+     aspect ratio (320x175dp ~= 1408:768), centred, with the same green
+     filling the rest of the portrait screen, so it blends seamlessly. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="#0C6138" />
+    <item
+        android:width="320dp"
+        android:height="175dp"
+        android:drawable="@drawable/splash_logo"
+        android:gravity="center" />
+</layer-list>
