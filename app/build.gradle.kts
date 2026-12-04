@@ -67,7 +67,7 @@ dependencies {
     // implementation("com.google.firebase:firebase-auth-ktx")
     // implementation("com.google.firebase:firebase-firestore-ktx")
     // implementation("com.google.firebase:firebase-storage-ktx")
-    implementation("com.google.accompanist:accompanist-permissions:0.35.1")
+    implementation("com.google.accompanist:accompanist-permissions:0.36.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // SQLCipher (encrypted local DB) — added when Room schema is finalised
     // implementation("net.zetetic:sqlcipher-android:4.5.4")
