@@ -12,7 +12,6 @@ import android.graphics.pdf.PdfDocument
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -172,87 +171,6 @@ private fun monthTotals(state: AppState, year: Int, month: Int): Triple<Long, Lo
     return Triple(kharcha, bikri, bikri - kharcha)
 }
 
-private data class MonthBucket(val label: String, val kharcha: Long, val bikri: Long)
-
-/** Last 6 months (oldest first) with per-month kharcha/bikri. */
-private fun lastSixMonths(state: AppState): List<MonthBucket> {
-    val out = mutableListOf<MonthBucket>()
-    val cal = Calendar.getInstance()
-    cal.set(Calendar.DAY_OF_MONTH, 1)
-    cal.add(Calendar.MONTH, -5)
-    val fmt = SimpleDateFormat("MMM", Locale.US)
-    repeat(6) {
-        val y = cal.get(Calendar.YEAR)
-        val m = cal.get(Calendar.MONTH) + 1
-        val (kharcha, bikri, _) = monthTotals(state, y, m)
-        out.add(MonthBucket(fmt.format(cal.time), kharcha, bikri))
-        cal.add(Calendar.MONTH, 1)
-    }
-    return out
-}
-
-/** M4: simple monthly profit/expense bar chart on the Home screen (Compose Canvas, last 6 months). */
-@Composable
-fun MonthlyChart(state: AppState, lang: String) {
-    val buckets = remember(state.crops, state.tractor, state.workers, state.sales) { lastSixMonths(state) }
-    val maxVal = (buckets.maxOfOrNull { maxOf(it.bikri, it.kharcha) } ?: 0L).coerceAtLeast(1L)
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Column(Modifier.padding(12.dp)) {
-            Text(
-                tr(lang, "monthlyChart"),
-                fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Canvas(Modifier.fillMaxWidth().height(150.dp)) {
-                val labelH = 18.dp.toPx()
-                val chartH = size.height - labelH
-                val groupW = size.width / buckets.size
-                val barW = groupW * 0.30f
-                val labelPaint = Paint().apply {
-                    color = android.graphics.Color.GRAY
-                    textSize = 11.sp.toPx()
-                    textAlign = Paint.Align.CENTER
-                }
-                buckets.forEachIndexed { i, b ->
-                    val x0 = i * groupW + groupW * 0.16f
-                    val bikriH = chartH * (b.bikri.toFloat() / maxVal.toFloat())
-                    val kharchaH = chartH * (b.kharcha.toFloat() / maxVal.toFloat())
-                    drawRect(
-                        color = RefHeaderGreen,
-                        topLeft = androidx.compose.ui.geometry.Offset(x0, chartH - bikriH),
-                        size = androidx.compose.ui.geometry.Size(barW, bikriH)
-                    )
-                    drawRect(
-                        color = RefOrange,
-                        topLeft = androidx.compose.ui.geometry.Offset(x0 + barW + 2.dp.toPx(), chartH - kharchaH),
-                        size = androidx.compose.ui.geometry.Size(barW, kharchaH)
-                    )
-                    drawContext.canvas.nativeCanvas.drawText(
-                        b.label, x0 + barW, size.height - 4.dp.toPx(), labelPaint
-                    )
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(RefHeaderGreen, CircleShape))
-                    Spacer(Modifier.width(4.dp))
-                    Text(tr(lang, "bikri"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(10.dp).background(RefOrange, CircleShape))
-                    Spacer(Modifier.width(4.dp))
-                    Text(tr(lang, "kharcha"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
-    }
-}
-
 /** M24: 7-day forecast strip under the weather card (state.daily, added by another agent). */
 @Composable
 fun ForecastStrip(daily: List<DailyForecast>) {
@@ -287,7 +205,7 @@ fun ForecastStrip(daily: List<DailyForecast>) {
                     )
                     Text(
                         "${d.precipProb}%",
-                        fontSize = 11.sp, color = RefMuted
+                        fontSize = 12.sp, color = RefMuted
                     )
                 }
             }
@@ -366,7 +284,7 @@ fun HomeScreen(
                             wmoIcon(state.weatherCode),
                             contentDescription = null,
                             tint = wmoTint(state.weatherCode),
-                            modifier = Modifier.size(24.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
@@ -385,7 +303,6 @@ fun HomeScreen(
             if (state.daily.isNotEmpty()) {
                 item { ForecastStrip(state.daily) }
             }
-            item { MonthlyChart(state, lang) }
             item { HomePillTabs(pill, onPill, lang) }
             when (pill) {
                 HomePill.SABZIYAN -> {
@@ -606,7 +523,7 @@ fun RecentCropCard(crop: Crop, lang: String, onClick: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            CropPhotoThumb(crop, size = 80.dp)
+            CropPhotoThumb(crop, size = 56.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(crop.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
