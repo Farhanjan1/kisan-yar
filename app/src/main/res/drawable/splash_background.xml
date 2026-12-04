@@ -5,7 +5,7 @@
      aspect ratio (320x175dp ~= 1408:768), centred, with the same green
      filling the rest of the portrait screen, so it blends seamlessly. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="#0C6138" />
+    <item android:drawable="@color/splash_green" />
     <item
         android:width="320dp"
         android:height="175dp"
