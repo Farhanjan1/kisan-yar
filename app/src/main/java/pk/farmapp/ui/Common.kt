@@ -23,8 +23,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MoreVert
@@ -38,8 +36,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -504,28 +503,48 @@ fun RowLabelValue(label: String, value: String) {
 fun ConfirmDeleteDialog(lang: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(tr(lang, "confirmDelete")) },
+        title = { FormTitle(tr(lang, "confirmDelete")) },
         confirmButton = {
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(containerColor = RefError)
-            ) { Text(tr(lang, "delete")) }
+            ) { Text(tr(lang, "delete"), fontSize = 14.sp) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
     )
 }
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, number: Boolean = false) {
+    // Shared compact premium form field: 14sp text, 12sp label, ~48dp tall,
+    // 12dp corners, 3dp vertical padding (6dp between fields), green focus.
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text(label) },
+        label = { Text(label, fontSize = 12.sp) },
+        textStyle = TextStyle(fontSize = 14.sp),
         singleLine = true,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp)
+        modifier = Modifier.fillMaxWidth().height(48.dp).padding(vertical = 3.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = RefHeaderGreen,
+            focusedLabelColor = RefHeaderGreen,
+            cursorColor = RefHeaderGreen
+        )
     )
+}
+
+/** Shared compact premium form style: dialog title, 18sp bold. */
+@Composable
+fun FormTitle(text: String) {
+    Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+}
+
+/** Shared compact premium form style: section label inside entry forms, 12sp semi-bold. */
+@Composable
+fun FormSectionLabel(text: String) {
+    Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RefMuted)
 }
 
 @Composable
