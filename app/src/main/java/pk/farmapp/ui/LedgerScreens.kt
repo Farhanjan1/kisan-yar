@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,7 +43,6 @@ import pk.farmapp.data.FarmViewModel
 import pk.farmapp.data.Tubewell
 import pk.farmapp.data.UdharContact
 import pk.farmapp.data.UdharTx
-import pk.farmapp.data.newId
 import pk.farmapp.data.pkr
 import pk.farmapp.data.todayStr
 import pk.farmapp.data.tr
@@ -109,7 +107,7 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
     if (showAdd) {
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text(if (editTarget != null) tr(lang, "edit") else tr(lang, "addUdhar")) },
+            title = { FormTitle(if (editTarget != null) tr(lang, "edit") else tr(lang, "addUdhar")) },
             text = {
                 Column {
                     if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
@@ -126,9 +124,9 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
                     vm.upsertUdhar(c)
                     vm.showMessage(tr(lang, "saved"))
                     showAdd = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -206,7 +204,7 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
     if (showTx) {
         AlertDialog(
             onDismissRequest = { showTx = false },
-            title = { Text(if (editTx != null) tr(lang, "edit") else tr(lang, "add")) },
+            title = { FormTitle(if (editTx != null) tr(lang, "edit") else tr(lang, "add")) },
             text = {
                 Column {
                     if (txError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
@@ -235,9 +233,9 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
                     vm.showMessage(tr(lang, "saved"))
                     editTx = null
                     showTx = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showTx = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showTx = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteTxId?.let { id ->
@@ -315,7 +313,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
         )
         AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text(if (editTarget != null) tr(lang, "edit") else tr(lang, "addTubewell")) },
+            title = { FormTitle(if (editTarget != null) tr(lang, "edit") else tr(lang, "addTubewell")) },
             text = {
                 Column {
                     if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
@@ -345,9 +343,9 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
                     vm.upsertTubewell(t)
                     vm.showMessage(tr(lang, "saved"))
                     showAdd = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -375,7 +373,7 @@ private fun DatePickerField(lang: String, label: String, value: String, onChange
                     onChange("%04d-%02d-%02d".format(yy, mm + 1, dd))
                 }, y, m.coerceIn(0, 11), d.coerceIn(1, 31)).show()
             },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
         ) { Text(tr(lang, "pickDate") + ": " + value, fontSize = 14.sp) }
     }
 }
@@ -398,7 +396,7 @@ private fun TimePickerField(lang: String, label: String, value: String, onChange
                     onChange("%02d:%02d".format(hh, mm))
                 }, h.coerceIn(0, 23), min.coerceIn(0, 59), true).show()
             },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
         ) { Text(tr(lang, "pickTime") + ": " + value, fontSize = 14.sp) }
     }
 }
