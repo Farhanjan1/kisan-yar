@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="farm_green">#0B6B3A</color>
+    <color name="farm_green_dark">#084E2A</color>
+    <color name="farm_gold">#C9A227</color>
+    <color name="farm_cream">#F7F5EF</color>
+    <!-- Reference design colours (user screenshots) -->
+    <color name="ref_header_green">#0B7A2E</color>
+    <color name="ref_bright_green">#17A74A</color>
+    <color name="ref_pale_bg">#EDF6ED</color>
+</resources>
