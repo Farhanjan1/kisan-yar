@@ -33,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -69,9 +70,16 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
             editTarget = null; name = ""; phone = ""; error = false; showAdd = true
         }
         VipCard {
-            RowLabelValue(tr(lang, "diya"), pkr(state.udharDena))
-            RowLabelValue(tr(lang, "liya"), pkr(state.udharLena))
-            RowLabelValue(tr(lang, "balance"), pkr(state.udharDena - state.udharLena))
+            listOf(
+                tr(lang, "diya") to pkr(state.udharDena),
+                tr(lang, "liya") to pkr(state.udharLena),
+                tr(lang, "balance") to pkr(state.udharDena - state.udharLena)
+            ).forEach { (label, amount) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
+                    Text(amount, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
         LazyColumn(Modifier.weight(1f)) {
             val list = state.udhar.filter { it.name.contains(query, ignoreCase = true) || query.isBlank() }
@@ -79,18 +87,20 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
             items(list) { c ->
                 VipCard(onClick = { onOpen(c.id) }) {
                     Text(c.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    RowLabelValue(c.phone, pkr(c.balance))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.phone, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        Text(pkr(c.balance), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                    }
                     Text(
                         if (c.balance >= 0) tr(lang, "diya") + ": " + pkr(c.diya) else tr(lang, "liya") + ": " + pkr(c.liya),
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp
                     )
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { editTarget = c; name = c.name; phone = c.phone; error = false; showAdd = true }) {
-                            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen)
-                            Spacer(Modifier.width(4.dp))
-                            Text(tr(lang, "edit"), fontSize = 14.sp)
+                    // Small icon-only actions, WhatsApp style — never big pills.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(onClick = { editTarget = c; name = c.name; phone = c.phone; error = false; showAdd = true }) {
+                            Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(20.dp), tint = RefHeaderGreen)
                         }
-                        OutlinedButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                        IconButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(20.dp), tint = RefError) }
                     }
                 }
             }
@@ -144,13 +154,21 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
         VipHeader(live.name, live.phone, state.settings.theme)
         Spacer(Modifier.height(10.dp))
         VipCard {
-            RowLabelValue(tr(lang, "diya"), pkr(live.diya))
-            RowLabelValue(tr(lang, "liya"), pkr(live.liya))
-            RowLabelValue(tr(lang, "balance"), pkr(live.balance))
+            listOf(
+                tr(lang, "diya") to pkr(live.diya),
+                tr(lang, "liya") to pkr(live.liya),
+                tr(lang, "balance") to pkr(live.balance)
+            ).forEach { (label, amount) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
+                    Text(amount, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                }
+            }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
-            OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.ArrowBack, contentDescription = tr(lang, "cancel"), modifier = Modifier.size(18.dp)) }
+        // Small icon-only actions, WhatsApp style — never big pills.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, contentDescription = tr(lang, "cancel"), modifier = Modifier.size(20.dp)) }
         }
         GreenButton(tr(lang, "add")) { editTx = null; txType = "DIYA"; amount = ""; date = todayStr(); note = ""; txError = false; showTx = true }
         GoldButton(tr(lang, "share")) {
@@ -272,10 +290,11 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
                     RowLabelValue(tr(lang, "end"), "${t.endDate} ${t.endTime}")
                     RowLabelValue(tr(lang, "hours"), "%.1f".format(t.hours))
                     RowLabelValue(tr(lang, "totalBill"), pkr(t.bill))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { openForm(t) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(18.dp), tint = RefHeaderGreen) }
-                        OutlinedButton(onClick = { deleteId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(18.dp), tint = RefError) }
-                        OutlinedButton(onClick = {
+                    // Small icon-only actions, WhatsApp style — never big pills.
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(onClick = { openForm(t) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                        IconButton(onClick = { deleteId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                        IconButton(onClick = {
                             shareText(
                                 "${t.customer}\n${tr(lang, "ratePerHour")}: ${pkr(t.ratePerHour)}\n" +
                                     "${tr(lang, "start")}: ${t.startDate} ${t.startTime}\n" +
@@ -283,7 +302,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
                                     "${tr(lang, "hours")}: ${"%.1f".format(t.hours)}\n" +
                                     "${tr(lang, "totalBill")}: ${pkr(t.bill)}"
                             )
-                        }) { Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(lang, "share"), fontSize = 14.sp) }
+                        }) { Icon(Icons.Filled.Share, contentDescription = tr(lang, "share"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                     }
                 }
             }
