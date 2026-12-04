@@ -30,6 +30,10 @@ val RefBlue = Color(0xFF1E88E5)
 val RefDarkText = Color(0xFF123524)
 val RefMuted = Color(0xFF5F6B60)
 val RefDivider = Color(0xFFDDE8DD)
+val RefError = Color(0xFFB3261E)
+val RefSoftGreenBg = Color(0xFFE8F5E9)
+val RefSoftGreenBgDeep = Color(0xFFC8E6C9)
+val RefSubtitleGold = Color(0xFFFFF3C4)
 
 fun themePrimary(theme: String): Color = when (theme) {
     "blue" -> FarmBlue
@@ -73,7 +77,9 @@ fun FarmAppTheme(
         secondary = FarmGold,
         onSecondary = Color.Black,
         background = Color(0xFF121212),
-        onBackground = Color.White
+        onBackground = Color.White,
+        surface = Color(0xFF1E1E1E),
+        onSurface = Color.White
     )
     MaterialTheme(
         colorScheme = if (darkTheme) darkColors else lightColors,
