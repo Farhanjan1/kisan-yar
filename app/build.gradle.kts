@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // Photo crop (profile / sabzi / farm photos): CanHub Android-Image-Cropper.
+    implementation("com.github.CanHub:Android-Image-Cropper:4.3.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     // Firebase (added with real google-services.json):
