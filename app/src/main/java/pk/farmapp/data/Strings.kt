@@ -98,7 +98,8 @@ private val UR = mapOf(
     "wifiOnlySync" to "صرف وائی فائی پر سنک",
     "wifiSyncNote" to "Firebase سنک آنے پر کام کرے گا",
     "pinSet" to "پن لگا ہوا ہے",
-    "pinNotSet" to "پن نہیں لگا"
+    "pinNotSet" to "پن نہیں لگا",
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کریں", "cropFailed" to "کراپ نہیں ہوا"
 )
 
 private val PA = mapOf(
@@ -205,7 +206,8 @@ private val PA = mapOf(
     "wifiOnlySync" to "صرف وائی فائی تے سنک",
     "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
     "pinSet" to "پن لگیا ہویا اے",
-    "pinNotSet" to "پن نہیں لگیا"
+    "pinNotSet" to "پن نہیں لگیا",
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نہیں ہویا"
 )
 
 private val SK = mapOf(
@@ -312,7 +314,8 @@ private val SK = mapOf(
     "wifiOnlySync" to "صرف وائی فائی تے سنک",
     "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
     "pinSet" to "پن لگیا ہویا اے",
-    "pinNotSet" to "پن نہیں لگیا"
+    "pinNotSet" to "پن نہیں لگیا",
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نئیں تھیا"
 )
 
 private val RU = mapOf(
@@ -407,5 +410,6 @@ private val RU = mapOf(
     "wifiOnlySync" to "Wi-Fi Only Sync",
     "wifiSyncNote" to "Firebase sync aane par kaam karega",
     "pinSet" to "PIN laga hua hai",
-    "pinNotSet" to "PIN nahi laga"
+    "pinNotSet" to "PIN nahi laga",
+    "cropSize" to "Crop Size", "cropFree" to "Free", "cropPhoto" to "Photo Crop Karein", "cropFailed" to "Crop Nahi Hua"
 )
