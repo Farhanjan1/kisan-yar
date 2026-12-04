@@ -103,7 +103,6 @@ import pk.farmapp.ui.theme.RefDivider
 import pk.farmapp.ui.theme.RefError
 import pk.farmapp.ui.theme.RefHeaderGreen
 import pk.farmapp.ui.theme.RefMuted
-import pk.farmapp.ui.theme.RefPeachBg
 import pk.farmapp.ui.theme.RefProfitPillBg
 import pk.farmapp.ui.theme.themePrimary
 import java.text.SimpleDateFormat
@@ -195,7 +194,7 @@ private fun yesterdayStr(): String {
 private fun DatePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit) {
     val context = LocalContext.current
     val cal = parseDateOrNull(value) ?: Calendar.getInstance()
-    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(2.dp))
         OutlinedButton(
@@ -258,7 +257,7 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "workers")) },
+            title = { FormTitle(tr(lang, "workers")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
@@ -279,9 +278,9 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertWorker(w)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -335,7 +334,7 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "tractor")) },
+            title = { FormTitle(tr(lang, "tractor")) },
             text = {
                 Column {
                     Field(tr(lang, "label"), label, { label = it })
@@ -358,9 +357,9 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertTractor(t)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -411,13 +410,13 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "stock")) },
+            title = { FormTitle(tr(lang, "stock")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("Beej", "Khad", "Dawai").forEach { k ->
-                            OutlinedButton(onClick = { category = k }, modifier = Modifier.weight(1f)) { Text(k) }
+                            OutlinedButton(onClick = { category = k }, modifier = Modifier.weight(1f)) { Text(k, fontSize = 12.sp) }
                         }
                     }
                     Field(tr(lang, "qty"), qty, { qty = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
@@ -432,9 +431,9 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertStock(item)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -490,7 +489,7 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "sales")) },
+            title = { FormTitle(tr(lang, "sales")) },
             text = {
                 Column {
                     Field(tr(lang, "buyer"), buyer, { buyer = it })
@@ -513,9 +512,9 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertSale(s)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -565,7 +564,7 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "land")) },
+            title = { FormTitle(tr(lang, "land")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
@@ -582,9 +581,9 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertLand(l)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -631,7 +630,7 @@ fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "family")) },
+            title = { FormTitle(tr(lang, "family")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
@@ -652,9 +651,9 @@ fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertFamily(f)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -715,7 +714,7 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showForm) {
         AlertDialog(
             onDismissRequest = { showForm = false },
-            title = { Text(tr(lang, "mandiRate")) },
+            title = { FormTitle(tr(lang, "mandiRate")) },
             text = {
                 Column {
                     Field(tr(lang, "crops"), crop, { crop = it })
@@ -733,9 +732,9 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     vm.upsertMandi(m)
                     vm.showMessage(tr(lang, "saved"))
                     showForm = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
@@ -1106,7 +1105,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
     if (showLangDialog) {
         AlertDialog(
             onDismissRequest = { showLangDialog = false },
-            title = { Text(tr(lang, "language"), fontSize = 18.sp) },
+            title = { FormTitle(tr(lang, "language")) },
             text = {
                 Column {
                     listOf("sk" to "Saraiki", "pa" to "Punjabi", "ur" to "اردو", "ru" to "Roman Urdu").forEach { (code, label) ->
@@ -1124,13 +1123,13 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { showLangDialog = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showLangDialog = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     if (showPinDialog) {
         AlertDialog(
             onDismissRequest = { showPinDialog = false; pin = "" },
-            title = { Text(tr(lang, "setPin"), fontSize = 18.sp) },
+            title = { FormTitle(tr(lang, "setPin")) },
             text = {
                 Field(tr(lang, "enterPin"), pin, { pin = it.filter { c -> c.isDigit() }.take(6) }, number = true)
             },
@@ -1145,30 +1144,30 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         pin = ""
                         showPinDialog = false
                     }
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showPinDialog = false; pin = "" }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showPinDialog = false; pin = "" }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     if (showRemovePin) {
         AlertDialog(
             onDismissRequest = { showRemovePin = false },
-            title = { Text(tr(lang, "removePin")) },
+            title = { FormTitle(tr(lang, "removePin")) },
             confirmButton = {
                 Button(onClick = {
                     try { FarmViewModel.pinPrefs(context).edit().remove("pin").apply() } catch (_: Exception) { }
                     vm.updateSettings(s.copy(pin = ""))
                     pinStored = ""
                     showRemovePin = false
-                }) { Text(tr(lang, "delete")) }
+                }) { Text(tr(lang, "delete"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showRemovePin = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showRemovePin = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     if (showImportConfirm) {
         AlertDialog(
             onDismissRequest = { showImportConfirm = false; pendingImportText = null },
-            title = { Text(tr(lang, "confirmImport")) },
+            title = { FormTitle(tr(lang, "confirmImport")) },
             confirmButton = {
                 Button(onClick = {
                     val text = pendingImportText ?: ""
@@ -1178,9 +1177,9 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         vm.backupCurrentState()
                         importMsg = if (vm.importJson(text)) "Backup wapas aa gaya" else "Backup file theek nahi"
                     } catch (_: Exception) { importMsg = "Backup file theek nahi" }
-                }) { Text(tr(lang, "backup")) }
+                }) { Text(tr(lang, "backup"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showImportConfirm = false; pendingImportText = null }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showImportConfirm = false; pendingImportText = null }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     if (showClearDemo) {
@@ -1234,7 +1233,7 @@ private fun ProfileEditScreen(vm: FarmViewModel, lang: String, onBack: () -> Uni
                 SettingsCard {
                     Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it })
+                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it }, defaultSquare = true)
                     Spacer(Modifier.height(10.dp))
                     Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
