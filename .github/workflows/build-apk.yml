@@ -1,0 +1,59 @@
+name: Build APK
+
+# Builds the Kisan Yar debug APK and publishes it as a GitHub
+# Release asset, so the user gets a direct download link.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android platform + build tools
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kisan-yar-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publish APK as GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0-debug-${{ github.run_number }}
+          name: Kisan Yar v1.2.0 (debug APK, build ${{ github.run_number }})
+          body: |
+            Kisan Yar — Farm Management App (debug APK).
+            WhatsApp-style VIP design, PKR, Saraiki / Punjabi / Urdu / Roman Urdu,
+            Sabziyan + Hissedar 25/50/75/100%, Udhar Khata, Tubewell auto-bill,
+            Punjabi desi calendar, reminders, encrypted storage.
+            Install: download app-debug.apk, allow "Install unknown apps" once, open it.
+          files: app/build/outputs/apk/debug/app-debug.apk
