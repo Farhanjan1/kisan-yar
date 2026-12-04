@@ -935,12 +935,18 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         }
                         Spacer(Modifier.width(12.dp))
                         Text(tr(lang, "theme"), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        // Principal fix: if the saved theme is one of the other 4
+                        // (light/teal/darkgreen/olive), show it as a 4th dot with its
+                        // colour + check, so the selection is never invisible.
+                        val themeDots = listOf(
+                            Triple("green", RefHeaderGreen, tr(lang, "themeSabz")),
+                            Triple("blue", themePrimary("blue"), tr(lang, "themeBlue")),
+                            Triple("brown", themePrimary("brown"), tr(lang, "themeBrown"))
+                        )
+                        val shownDots = if (s.theme in listOf("green", "blue", "brown")) themeDots
+                            else themeDots + Triple(s.theme, themePrimary(s.theme), s.theme.replaceFirstChar { it.uppercase() })
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            listOf(
-                                Triple("green", RefHeaderGreen, tr(lang, "themeSabz")),
-                                Triple("blue", themePrimary("blue"), tr(lang, "themeBlue")),
-                                Triple("brown", themePrimary("brown"), tr(lang, "themeBrown"))
-                            ).forEach { (code, color, label) ->
+                            shownDots.forEach { (code, color, label) ->
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Box(
                                         modifier = Modifier.size(28.dp).clip(CircleShape).background(color)
