@@ -201,7 +201,9 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
                 try {
                     val s = _state.value
                     writeEncrypted(stateToJson(s).toString())
-                    backupEncFile()
+                    // Auto Backup setting: keep the local .bak copy refreshed
+                    // on every save (used to restore after corruption).
+                    if (s.settings.autoBackup) backupEncFile()
                 } catch (_: Exception) { }
             }
         }
