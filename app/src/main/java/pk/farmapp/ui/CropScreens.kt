@@ -159,7 +159,7 @@ fun CropListScreen(
                 Text(
                     "${tr(lang, "thisMonth")}",
                     color = if (monthOnly) MaterialTheme.colorScheme.onPrimary else RefHeaderGreen,
-                    fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier
                         .background(if (monthOnly) RefHeaderGreen else RefProfitPillBg, RoundedCornerShape(8.dp))
                         .clickable { monthOnly = !monthOnly }
@@ -168,7 +168,7 @@ fun CropListScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "+ ${tr(lang, "addEntry")}",
-                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp,
+                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier.clickable { editTarget = null; showAdd = true }
                 )
             }
@@ -190,7 +190,7 @@ fun CropListScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CropPhotoThumb(c, size = 88.dp)
+                        CropPhotoThumb(c, size = 56.dp)
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(c.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RefDarkText)
@@ -201,9 +201,10 @@ fun CropListScreen(
                             Spacer(Modifier.height(6.dp))
                             ProfitPill(c.profit, c.profitPct, lang)
                             Spacer(Modifier.height(6.dp))
+                            // Small icon-only actions, WhatsApp style — never big pills.
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                OutlinedButton(onClick = { editTarget = c; showAdd = true }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(16.dp), tint = RefHeaderGreen) }
-                                OutlinedButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(16.dp), tint = RefError) }
+                                IconButton(onClick = { editTarget = c; showAdd = true }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                                IconButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
                             }
                         }
                     }
@@ -366,12 +367,11 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
                             Text(live.variety, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RefDarkText)
                         }
                     }
-                    OutlinedButton(onClick = { showEdit = true }) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedButton(
-                        onClick = { confirmDeleteCrop = true },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = RefError)
-                    ) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                    // Small icon-only actions, WhatsApp style — never big pills.
+                    IconButton(onClick = { showEdit = true }) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                    IconButton(
+                        onClick = { confirmDeleteCrop = true }
+                    ) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(20.dp), tint = RefError) }
                 }
                 Text(
                     "${tr(lang, "sowingDate")}: ${live.date} • ${tr(lang, "cropAge")}: ${live.ageDays} ${tr(lang, "days")}" +
@@ -464,7 +464,7 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
                     ) {
                         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${tr(lang, "myShare")} (${100 - partnerPct}%)", fontSize = 12.sp, color = RefMuted)
-                            Text(pkr(myShare), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = RefDarkText)
+                            Text(pkr(myShare), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RefDarkText, maxLines = 1)
                         }
                     }
                     Card(
@@ -475,7 +475,7 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
                     ) {
                         Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("${tr(lang, "partnerShare")} ($partnerPct%)", fontSize = 12.sp, color = RefMuted)
-                            Text(pkr(partnerShare), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = RefDarkText)
+                            Text(pkr(partnerShare), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RefDarkText, maxLines = 1)
                         }
                     }
                 }
