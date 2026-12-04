@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="farm_green">#0B6B3A</color>
+    <color name="splash_green">#0C6138</color>
     <color name="farm_green_dark">#084E2A</color>
     <color name="farm_gold">#C9A227</color>
     <color name="farm_cream">#F7F5EF</color>
