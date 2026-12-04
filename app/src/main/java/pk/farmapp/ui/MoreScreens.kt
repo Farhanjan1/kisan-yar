@@ -99,7 +99,7 @@ fun MoreMainScreen(vm: FarmViewModel, lang: String, onNavigate: (MorePage) -> Un
             )
             items(items) { (label, page) ->
                 VipCard(onClick = { onNavigate(page) }) {
-                    Text(label, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(label, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                 }
             }
         }
@@ -127,7 +127,7 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             if (state.workers.isEmpty()) item { EmptyText(lang) }
             items(state.workers) { w ->
                 VipCard {
-                    Text("👷 ${w.name}", fontWeight = FontWeight.Bold)
+                    Text("👷 ${w.name}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     RowLabelValue(if (w.present) tr(lang, "present") else tr(lang, "absent"), pkr(w.wage))
                     Text(w.date, color = Color.Gray, fontSize = 13.sp)
                     OutlinedButton(onClick = { deleteId = w.id }) { Text("🗑️ " + tr(lang, "delete")) }
@@ -236,7 +236,7 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             if (state.stock.isEmpty()) item { EmptyText(lang) }
             items(state.stock) { s ->
                 VipCard {
-                    Text("📦 ${s.name} — ${s.category}", fontWeight = FontWeight.Bold)
+                    Text("📦 ${s.name} — ${s.category}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     RowLabelValue(tr(lang, "qty"), "${s.qty} ${s.unit}")
                     if (s.qty <= s.lowAt) Text("⚠️ " + tr(lang, "lowStock"), color = Color(0xFFB3261E), fontWeight = FontWeight.Bold)
                     OutlinedButton(onClick = { deleteId = s.id }) { Text("🗑️ " + tr(lang, "delete")) }
@@ -348,7 +348,7 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             items(state.land) { l ->
                 VipCard {
                     RowLabelValue(l.name, "${l.acres} " + tr(lang, "acres"))
-                    Text(l.crop, color = Color.Gray)
+                    Text(l.crop, color = Color.Gray, fontSize = 14.sp)
                     OutlinedButton(onClick = { deleteId = l.id }) { Text("🗑️ " + tr(lang, "delete")) }
                 }
             }
@@ -495,7 +495,7 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         LazyColumn(Modifier.weight(1f)) {
             items(advice.keys.toList()) { s ->
                 VipCard(onClick = { selected = s }) {
-                    Text("🩺 $s", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("🩺 $s", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     if (selected == s) Text("💡 " + tr(lang, "advice") + ": " + advice[s], fontSize = 14.sp)
                 }
             }
@@ -552,7 +552,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 20.sp)
                             Text("${s.farmName} • ${s.village}, Pakistan", color = Color.Gray, fontSize = 13.sp)
                         }
                     }
@@ -578,7 +578,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                     elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                 ) {
                     Column(Modifier.padding(14.dp)) {
-                        Text("🌐 " + tr(lang, "language"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("🌐 " + tr(lang, "language"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Spacer(Modifier.height(10.dp))
                         val langs = listOf(
                             "sk" to "Saraiki", "pa" to "Punjabi",
@@ -623,7 +623,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                                 .background(Color(0xFFDDE8DD))
                         )
                         Spacer(Modifier.height(10.dp))
-                        Text("💲 " + tr(lang, "currencyAmounts"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("💲 " + tr(lang, "currencyAmounts"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text("Pakistani Rupees (PKR)", color = Color.Gray, fontSize = 13.sp)
                         Spacer(Modifier.height(8.dp))
                         Card(
@@ -633,7 +633,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                 Text(tr(lang, "profit"), fontSize = 14.sp, color = Color(0xFF0B7A2E))
-                                Text(pkr(state.totalProfit), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF0B7A2E))
+                                Text(pkr(state.totalProfit), fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color(0xFF0B7A2E))
                                 Text("${tr(lang, "thisMonth")} +$margin% ↑", fontSize = 13.sp, color = Color(0xFF0B7A2E))
                             }
                         }
@@ -645,12 +645,12 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         ) {
                             Column(Modifier.fillMaxWidth().padding(14.dp)) {
                                 Text(tr(lang, "totalExpense"), fontSize = 14.sp, color = Color(0xFF7A4A00))
-                                Text(pkr(state.totalKharcha), fontWeight = FontWeight.Bold, fontSize = 24.sp, color = Color(0xFF5D4037))
+                                Text(pkr(state.totalKharcha), fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color(0xFF5D4037))
                                 Text("${tr(lang, "thisMonth")} -$expenseRatio% ↓", fontSize = 13.sp, color = Color(0xFF7A4A00))
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        Text("🎨 " + tr(lang, "themePicker"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("🎨 " + tr(lang, "themePicker"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
                         Text(tr(lang, "chooseTheme"), color = Color.Gray, fontSize = 13.sp)
                         Spacer(Modifier.height(10.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -695,7 +695,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
             }
             item {
                 VipCard {
-                    Text("🎨 " + tr(lang, "theme"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("🎨 " + tr(lang, "theme"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Text(tr(lang, "darkMode"), modifier = Modifier.weight(1f))
                         Switch(checked = s.darkMode, onCheckedChange = { vm.updateSettings(s.copy(darkMode = it)) })
@@ -704,7 +704,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
             }
             item {
                 VipCard {
-                    Text("🔒 " + tr(lang, "pinLock"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("🔒 " + tr(lang, "pinLock"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Field(tr(lang, "setPin"), pin, { pin = it.filter { c -> c.isDigit() }.take(6) }, number = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
@@ -726,7 +726,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
             }
             item {
                 VipCard {
-                    Text("📍 " + tr(lang, "location"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("📍 " + tr(lang, "location"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text(
                         if (s.farmLat != 0.0) "Lat: ${s.farmLat}, Lng: ${s.farmLng}" else "—",
                         fontSize = 14.sp
@@ -753,7 +753,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
             }
             item {
                 VipCard {
-                    Text("💾 " + tr(lang, "backup"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("💾 " + tr(lang, "backup"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Text("🔐 Data HTTPS se encrypted server par save hota hai. Sirf aap apna data dekh sakte hain.", color = Color.Gray, fontSize = 12.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { shareText(vm.exportJson()) }, modifier = Modifier.weight(1f)) { Text("📤 Backup") }

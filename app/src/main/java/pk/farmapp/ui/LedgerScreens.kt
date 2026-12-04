@@ -62,7 +62,7 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
             if (list.isEmpty()) item { EmptyText(lang) }
             items(list) { c ->
                 VipCard(onClick = { onOpen(c.id) }) {
-                    Text("📒 ${c.name}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("📒 ${c.name}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     RowLabelValue(c.phone, pkr(c.balance))
                     Text(
                         if (c.balance >= 0) tr(lang, "diya") + ": " + pkr(c.diya) else tr(lang, "liya") + ": " + pkr(c.liya),
@@ -229,7 +229,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
             if (state.tubewells.isEmpty()) item { EmptyText(lang) }
             items(state.tubewells.sortedByDescending { it.startDate + it.startTime }) { t ->
                 VipCard {
-                    Text("💧 ${t.customer}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("💧 ${t.customer}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     RowLabelValue(tr(lang, "ratePerHour"), pkr(t.ratePerHour))
                     RowLabelValue(tr(lang, "start"), "${t.startDate} ${t.startTime}")
                     RowLabelValue(tr(lang, "end"), "${t.endDate} ${t.endTime}")

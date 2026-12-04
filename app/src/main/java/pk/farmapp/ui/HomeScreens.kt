@@ -18,8 +18,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.ShoppingCart
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -115,17 +118,17 @@ fun HomeScreen(
                     RefStatCard(
                         tr(lang, "totalProfit"), state.totalProfit,
                         "+$margin% " + tr(lang, "thisMonth"),
-                        "📈", Color(0xFF0B7A2E), RefHeaderGreen, Modifier.weight(1f)
+                        Icons.Filled.TrendingUp, Color(0xFF0B7A2E), RefHeaderGreen, Modifier.weight(1f)
                     )
                     RefStatCard(
                         tr(lang, "totalExpense"), state.totalKharcha,
                         pkr(state.tractor.sumOf { it.amount } + state.workers.sumOf { it.wage }) + " " + tr(lang, "thisWeek"),
-                        "⬇️", RefOrange, RefOrange, Modifier.weight(1f)
+                        Icons.Filled.Download, RefOrange, RefOrange, Modifier.weight(1f)
                     )
                     RefStatCard(
                         tr(lang, "totalSales"), state.totalBikri,
                         "${state.sales.size + state.crops.size} " + tr(lang, "addEntry"),
-                        "🛒", RefBlue, RefBlue, Modifier.weight(1f)
+                        Icons.Filled.ShoppingCart, RefBlue, RefBlue, Modifier.weight(1f)
                     )
                 }
             }
@@ -140,7 +143,7 @@ fun HomeScreen(
                         ) {
                             Text(
                                 "${tr(lang, "crops")} • ${tr(lang, "recentActivity")}",
-                                fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText
+                                fontWeight = FontWeight.Bold, fontSize = 19.sp, color = RefDarkText
                             )
                             Text(
                                 "+ ${tr(lang, "addEntry")} +",
@@ -170,7 +173,7 @@ fun HomeScreen(
                             Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(tr(lang, "udhar"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText)
+                            Text(tr(lang, "udhar"), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = RefDarkText)
                             Text(pkr(state.udharDena - state.udharLena), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = RefHeaderGreen)
                         }
                     }
@@ -179,13 +182,13 @@ fun HomeScreen(
                     } else {
                         items(state.udhar) { u ->
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clickable { onOpenUdhar(u.id) },
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable { onOpenUdhar(u.id) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                             ) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Text("📒 ${u.name}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text("📒 ${u.name}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     RowLabelValue(u.phone, pkr(u.balance))
                                 }
                             }
@@ -195,7 +198,7 @@ fun HomeScreen(
                 HomePill.TUBEWELL -> {
                     item {
                         Text(
-                            tr(lang, "tubewell"), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText,
+                            tr(lang, "tubewell"), fontWeight = FontWeight.Bold, fontSize = 19.sp, color = RefDarkText,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                         )
                     }
@@ -204,13 +207,13 @@ fun HomeScreen(
                     } else {
                         items(state.tubewells) { t ->
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                             ) {
                                 Column(Modifier.padding(14.dp)) {
-                                    Text("💧 ${t.customer}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                                    Text("💧 ${t.customer}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                                     RowLabelValue(tr(lang, "totalBill"), pkr(t.bill))
                                     RowLabelValue("${t.startDate} ${t.startTime} → ${t.endTime}", "%.1f".format(t.hours) + " " + tr(lang, "hours"))
                                 }
@@ -222,16 +225,16 @@ fun HomeScreen(
                     item {
                         Text(
                             tr(lang, "calendar") + " • " + DesiCalendar.todayDesi(),
-                            fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText,
+                            fontWeight = FontWeight.Bold, fontSize = 19.sp, color = RefDarkText,
                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                         )
                     }
                     item {
                         Card(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                            shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                         ) {
                             Column(Modifier.padding(14.dp)) {
                                 DesiCalendar.monthNames.chunked(3).forEach { row ->
@@ -253,10 +256,10 @@ fun HomeScreen(
                         items(state.crops) { c ->
                             val (m, d) = DesiCalendar.desiMonthDay(c.date)
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clickable { onOpenCrop(c.id) },
-                                shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).clickable { onOpenCrop(c.id) },
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                             ) {
                                 Text(
                                     "✅ ${c.name} — $d $m (${c.date})",
@@ -271,7 +274,7 @@ fun HomeScreen(
             item {
                 Text(
                     "⚡ " + tr(lang, "quickActions"),
-                    fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText,
+                    fontWeight = FontWeight.Bold, fontSize = 19.sp, color = RefDarkText,
                     modifier = Modifier.padding(start = 14.dp, top = 8.dp)
                 )
             }
@@ -298,17 +301,17 @@ fun HomeScreen(
                 ) {
                     items(actions) { (label, page) ->
                         OutlinedButton(onClick = { onMore(page) }, modifier = Modifier.fillMaxWidth()) {
-                            Text(label, fontSize = 14.sp)
+                            Text(label, fontSize = 15.sp)
                         }
                     }
                 }
             }
             item {
                 VipCard {
-                    Text("🌤️ " + tr(lang, "weatherToday"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("🌤️ " + tr(lang, "weatherToday"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text(if (state.weather.isEmpty()) "—" else state.weather, fontSize = 15.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("🛒 " + tr(lang, "mandiToday"), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("🛒 " + tr(lang, "mandiToday"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     if (state.mandi.isEmpty()) Text("—", color = Color.Gray)
                     state.mandi.take(5).forEach { m ->
                         RowLabelValue(m.crop, pkr(m.rate) + " / " + m.date)
@@ -326,21 +329,21 @@ fun RecentCropCard(crop: Crop, lang: String, onClick: () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp)
             .clickable { onClick() },
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            CropPhotoThumb(crop, size = 84.dp)
+        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            CropPhotoThumb(crop, size = 96.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(crop.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = RefDarkText)
+                Text(crop.name, fontWeight = FontWeight.Bold, fontSize = 20.sp, color = RefDarkText)
                 Text("${crop.date} • ${tr(lang, "harvested")}", color = RefMuted, fontSize = 13.sp)
                 Text(
                     "${tr(lang, "profit")}: ${pkr(crop.profit)} ↑",
-                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp
+                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 15.sp
                 )
                 if (crop.soldKg > 0 && crop.ratePerKg > 0) {
                     Text(
@@ -360,7 +363,7 @@ fun CalendarScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "calendar"), tr(lang, "desiToday") + ": " + DesiCalendar.todayDesi(), state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        Text("📅 " + tr(lang, "calendar"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Text("📅 " + tr(lang, "calendar"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
         LazyVerticalGrid(
             columns = GridCells.Fixed(3),
             modifier = Modifier.fillMaxWidth().height(260.dp).padding(vertical = 8.dp),
@@ -371,7 +374,7 @@ fun CalendarScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard { Text(m, fontWeight = FontWeight.Bold) }
             }
         }
-        Text("🌾 " + tr(lang, "planted"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("🌾 " + tr(lang, "planted"), fontWeight = FontWeight.Bold, fontSize = 19.sp)
         LazyColumn(Modifier.weight(1f)) {
             if (state.crops.isEmpty()) item { EmptyText(lang) }
             items(state.crops) { c ->
@@ -465,7 +468,7 @@ fun ReportsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText
         }
         GoldButton(tr(lang, "exportCsv")) { shareText(vm.exportCsv()) }
         Spacer(Modifier.height(8.dp))
-        Text("🌾 " + tr(lang, "crops"), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Text("🌾 " + tr(lang, "crops"), fontWeight = FontWeight.Bold, fontSize = 19.sp)
         LazyColumn(Modifier.weight(1f)) {
             items(state.crops) { c ->
                 VipCard {

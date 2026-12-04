@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -59,6 +60,7 @@ import pk.farmapp.ui.theme.FarmGreen
 import pk.farmapp.ui.theme.RefBrightGreen
 import pk.farmapp.ui.theme.RefDarkText
 import pk.farmapp.ui.theme.RefHeaderGreen
+import pk.farmapp.ui.theme.RefMidGreen
 import pk.farmapp.ui.theme.RefMuted
 import pk.farmapp.ui.theme.RefPaleBg
 import pk.farmapp.ui.theme.RefProfitPillBg
@@ -138,7 +140,7 @@ fun RefProfileHeader(
         AvatarCircle(farmName, photoUri = photoUri)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(farmName.ifBlank { "Farm" }, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(farmName.ifBlank { "Farm" }, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text(subtitle, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp)
         }
         if (onSearch != null) {
@@ -183,7 +185,7 @@ fun DashboardHeaderCard(
             AvatarCircle(farmerName, size = 58.dp, fontSize = 20, photoUri = photoUri)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(farmerName.ifBlank { "Farmer" }, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(farmerName.ifBlank { "Farmer" }, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text(farmLine, color = Color.White.copy(alpha = 0.92f), fontSize = 13.sp)
             }
             IconButton(onClick = onSettings) {
@@ -206,7 +208,7 @@ fun RefSubHeader(title: String, theme: String = "green", onBack: () -> Unit, onM
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(headerGreen(theme))
+            .background(Brush.verticalGradient(listOf(RefMidGreen, headerGreen(theme))))
             .padding(horizontal = 8.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -214,7 +216,7 @@ fun RefSubHeader(title: String, theme: String = "green", onBack: () -> Unit, onM
             Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
         }
         Text(
-            title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+            title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f), textAlign = TextAlign.Center
         )
         if (onMenu != null) {
@@ -253,7 +255,7 @@ fun RefTitlePillHeader(title: String, theme: String = "green", onBack: () -> Uni
                 IconButton(onClick = onBack) {
                     Icon(Icons.Filled.ArrowBack, contentDescription = "Back", tint = RefDarkText)
                 }
-                Text(title, color = RefDarkText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(title, color = RefDarkText, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -310,7 +312,7 @@ fun PillTabs(
                 modifier = Modifier
                     .weight(1f)
                     .clickable { onSelect(i) },
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = if (isSel) 4.dp else 2.dp)
             ) {
@@ -320,11 +322,11 @@ fun PillTabs(
                         .padding(vertical = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(icon, contentDescription = label, tint = if (isSel) RefHeaderGreen else RefMuted, modifier = Modifier.size(20.dp))
+                    Icon(icon, contentDescription = label, tint = if (isSel) RefHeaderGreen else RefMuted, modifier = Modifier.size(22.dp))
                     Spacer(Modifier.height(2.dp))
                     Text(
                         label,
-                        fontSize = 12.sp,
+                        fontSize = 13.sp,
                         fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal,
                         color = if (isSel) RefHeaderGreen else RefDarkText,
                         textAlign = TextAlign.Center
@@ -342,32 +344,34 @@ fun PillTabs(
     }
 }
 
-/** Crop photo: real picked photo if present, else an emoji thumb on pale green. */
+/** Crop photo: real picked photo if present, else a crisp vector leaf on a soft green gradient (never a blurry emoji). */
 @Composable
 fun CropPhotoThumb(crop: Crop, size: Dp = 104.dp) {
-    val emoji = when {
-        crop.name.contains("tomat", ignoreCase = true) -> "🍅"
-        crop.name.contains("onion", ignoreCase = true) || crop.name.contains("piyaz", ignoreCase = true) -> "🧅"
-        crop.name.contains("wheat", ignoreCase = true) || crop.name.contains("gandum", ignoreCase = true) -> "🌾"
-        crop.name.contains("potato", ignoreCase = true) || crop.name.contains("alu", ignoreCase = true) -> "🥔"
-        else -> "🌱"
-    }
     Box(
         modifier = Modifier
             .size(size)
-            .clip(RoundedCornerShape(12.dp))
-            .background(Color(0xFFE8F5E9)),
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFE8F5E9), Color(0xFFC8E6C9))
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (crop.photoUri.isNotBlank()) {
             AsyncImage(
                 model = crop.photoUri,
                 contentDescription = crop.name,
-                modifier = Modifier.size(size).clip(RoundedCornerShape(12.dp)),
+                modifier = Modifier.size(size).clip(RoundedCornerShape(14.dp)),
                 contentScale = ContentScale.Crop
             )
         } else {
-            Text(emoji, fontSize = 44.sp)
+            Icon(
+                Icons.Filled.Grass,
+                contentDescription = crop.name,
+                tint = FarmGreen,
+                modifier = Modifier.size(size * 0.48f)
+            )
         }
     }
 }
@@ -378,27 +382,29 @@ fun CropPhotoBanner(crop: Crop, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(190.dp)
+            .height(200.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFE8F5E9)),
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFFE8F5E9), Color(0xFFC8E6C9))
+                )
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (crop.photoUri.isNotBlank()) {
             AsyncImage(
                 model = crop.photoUri,
                 contentDescription = crop.name,
-                modifier = Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(16.dp)),
+                modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(16.dp)),
                 contentScale = ContentScale.Crop
             )
         } else {
-            val emoji = when {
-                crop.name.contains("tomat", ignoreCase = true) -> "🍅"
-                crop.name.contains("onion", ignoreCase = true) -> "🧅"
-                crop.name.contains("wheat", ignoreCase = true) -> "🌾"
-                crop.name.contains("potato", ignoreCase = true) -> "🥔"
-                else -> "🌱"
-            }
-            Text(emoji, fontSize = 84.sp)
+            Icon(
+                Icons.Filled.Grass,
+                contentDescription = crop.name,
+                tint = FarmGreen,
+                modifier = Modifier.size(96.dp)
+            )
         }
     }
 }
@@ -414,21 +420,21 @@ fun ProfitPill(profit: Long, pct: Int) {
     ) {
         Text(
             "Profit: +" + pkr(profit).replace("Rs ", "PKR "),
-            color = RefProfitText, fontWeight = FontWeight.Bold, fontSize = 14.sp
+            color = RefProfitText, fontWeight = FontWeight.Bold, fontSize = 15.sp
         )
         Spacer(Modifier.width(14.dp))
-        Text("↗ +$pct%", color = RefProfitText, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text("↗ +$pct%", color = RefProfitText, fontWeight = FontWeight.Bold, fontSize = 15.sp)
     }
 }
 
 /** Reference dashboard stat card, screenshot 04: icon circle, label, big amount, sub-line. */
 @Composable
-fun RefStatCard(label: String, amount: Long, sub: String, icon: String, iconBg: Color, subColor: Color, modifier: Modifier = Modifier) {
+fun RefStatCard(label: String, amount: Long, sub: String, icon: ImageVector, iconBg: Color, subColor: Color, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(
             Modifier.padding(12.dp),
@@ -436,15 +442,15 @@ fun RefStatCard(label: String, amount: Long, sub: String, icon: String, iconBg: 
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .clip(CircleShape)
                     .background(iconBg),
                 contentAlignment = Alignment.Center
-            ) { Text(icon, fontSize = 20.sp) }
+            ) { Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp)) }
             Spacer(Modifier.height(6.dp))
-            Text(label, fontSize = 12.sp, color = RefMuted, textAlign = TextAlign.Center)
-            Text(pkr(amount), fontSize = 17.sp, fontWeight = FontWeight.Bold, color = RefDarkText, textAlign = TextAlign.Center)
-            Text(sub, fontSize = 11.sp, color = subColor, textAlign = TextAlign.Center)
+            Text(label, fontSize = 13.sp, color = RefMuted, textAlign = TextAlign.Center)
+            Text(pkr(amount), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = RefDarkText, textAlign = TextAlign.Center)
+            Text(sub, fontSize = 12.sp, color = subColor, textAlign = TextAlign.Center)
         }
     }
 }
@@ -453,13 +459,13 @@ fun RefStatCard(label: String, amount: Long, sub: String, icon: String, iconBg: 
 fun StatCard(label: String, amount: Long, color: Color, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.animateContentSize(spring(stiffness = Spring.StiffnessMediumLow)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(label, fontSize = 13.sp, color = Color.Gray)
-            Text(pkr(amount), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = color)
+            Text(pkr(amount), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = color)
         }
     }
 }
@@ -469,21 +475,21 @@ fun VipCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 5.dp)
+            .padding(vertical = 6.dp)
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        Column(Modifier.padding(14.dp)) { content() }
+        Column(Modifier.padding(16.dp)) { content() }
     }
 }
 
 @Composable
 fun RowLabelValue(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Color.Gray, fontSize = 14.sp)
-        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        Text(label, color = Color.Gray, fontSize = 15.sp)
+        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
     }
 }
 
@@ -518,7 +524,8 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, number: Bool
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp)
     )
 }
 
@@ -535,8 +542,8 @@ fun GoldButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit)
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = FarmGold, contentColor = Color.Black),
-        shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontWeight = FontWeight.Bold) }
+        shape = RoundedCornerShape(14.dp)
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
 }
 
 @Composable
@@ -545,8 +552,8 @@ fun GreenButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit
         onClick = onClick,
         modifier = modifier.fillMaxWidth().padding(vertical = 6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = FarmGreen, contentColor = Color.White),
-        shape = RoundedCornerShape(12.dp)
-    ) { Text(text, fontWeight = FontWeight.Bold) }
+        shape = RoundedCornerShape(14.dp)
+    ) { Text(text, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
 }
 
 /** Green check circle used on the selected language pill, screenshot 05. */

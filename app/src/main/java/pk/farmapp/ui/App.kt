@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import pk.farmapp.data.FarmViewModel
 import pk.farmapp.data.tr
 import pk.farmapp.ui.theme.RefHeaderGreen
@@ -94,7 +95,7 @@ fun FarmAppScreen(vm: FarmViewModel) {
                             selectedUdharId = null
                         },
                         icon = { Icon(icon, contentDescription = label) },
-                        label = { Text(label) },
+                        label = { Text(label, fontSize = 13.sp) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = RefHeaderGreen,
                             selectedTextColor = RefHeaderGreen,
