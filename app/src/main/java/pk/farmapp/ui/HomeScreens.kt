@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Foggy
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Map
@@ -130,7 +129,7 @@ fun HomePillTabs(selected: HomePill, onSelect: (HomePill) -> Unit, lang: String)
 fun wmoIcon(code: Int): ImageVector = when (code) {
     0 -> Icons.Filled.WbSunny
     1, 2, 3 -> Icons.Filled.Cloud
-    45, 48 -> Icons.Filled.Foggy
+    45, 48 -> Icons.Filled.Cloud
     51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82 -> Icons.Filled.WaterDrop
     71, 73, 75, 77, 85, 86 -> Icons.Filled.AcUnit
     95, 96, 99 -> Icons.Filled.Thunderstorm
