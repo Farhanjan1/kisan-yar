@@ -15,12 +15,12 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -50,9 +51,15 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
+import com.canhub.cropper.CropImage
+import com.canhub.cropper.CropImageContract
+import com.canhub.cropper.CropImageContractOptions
+import com.canhub.cropper.CropImageOptions
+import com.canhub.cropper.CropImageView
 import pk.farmapp.data.tr
 import pk.farmapp.ui.theme.FarmGold
 import pk.farmapp.ui.theme.RefError
+import pk.farmapp.ui.theme.RefHeaderGreen
 import pk.farmapp.ui.theme.RefSoftGreenBg
 import java.io.File
 import java.io.FileOutputStream
@@ -68,7 +75,28 @@ import java.util.UUID
  * Every picked photo is COPIED into the app's private filesDir/photos/
  * folder, so it stays saved even after the app restarts or the original
  * gallery photo is deleted. Displayed with Coil from the saved file path.
+ *
+ * Crop (user complaint, build 40): picking a photo used to save it
+ * directly with no crop step. Now EVERY pick (gallery and camera) opens
+ * the crop screen first: the user chooses the crop size (Square 1:1,
+ * 4:3, 16:9 or Free), drags / adjusts the crop area, and only the
+ * cropped image is saved. Cancelling the crop keeps the old photo.
  */
+
+/** Crop size choices offered before picking a photo. */
+private enum class CropRatio(val x: Int, val y: Int) {
+    SQUARE(1, 1),
+    R43(4, 3),
+    R169(16, 9),
+    FREE(0, 0)
+}
+
+private fun CropRatio.label(lang: String): String = when (this) {
+    CropRatio.SQUARE -> "1:1"
+    CropRatio.R43 -> "4:3"
+    CropRatio.R169 -> "16:9"
+    CropRatio.FREE -> tr(lang, "cropFree")
+}
 
 /** Downscale a bitmap so its longest side is at most [maxSide] px (no-op if already smaller). */
 private fun downscaleBitmap(bitmap: Bitmap, maxSide: Int = 1280): Bitmap {
@@ -128,15 +156,22 @@ fun deleteSavedPhoto(path: String) {
 }
 
 /**
- * Photo picker row: preview + "Gallery" + "Camera" + "Remove" buttons.
- * [photoUri] is the saved private file path ("" = no photo yet).
+ * Photo picker row: crop-size selector + preview + "Gallery" + "Camera" +
+ * "Remove" buttons. [photoUri] is the saved private file path ("" = no photo yet).
  * [onPhotoChanged] receives the new saved path (or "" when removed).
+ * [defaultSquare] — true for the profile photo (square avatar), false for
+ * sabzi / farm photos (free crop by default; the user can still pick a ratio).
+ *
+ * Flow: Gallery/Camera pick -> crop screen (chosen ratio, drag to adjust)
+ * -> cropped image saved into filesDir/photos/. Cancelling the crop keeps
+ * the old photo and saves nothing.
  */
 @Composable
 fun PhotoPickerRow(
     lang: String,
     photoUri: String,
     onPhotoChanged: (String) -> Unit,
+    defaultSquare: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -146,29 +181,74 @@ fun PhotoPickerRow(
     // a replacement photo, the earlier session file is an orphan — delete it.
     // A cancelled camera shot also leaves its (empty) file behind — deleted below.
     var sessionFiles by remember { mutableStateOf(listOf<String>()) }
+    // Crop size chosen by the user; profile photos default to square 1:1.
+    var cropRatio by remember(defaultSquare) { mutableStateOf(if (defaultSquare) CropRatio.SQUARE else CropRatio.FREE) }
 
-    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) {
-            val saved = context.savePickedPhoto(uri)
-            if (saved != null) {
-                sessionFiles.filter { it != saved }.forEach { deleteSavedPhoto(it) }
-                sessionFiles = listOf(saved)
-                onPhotoChanged(saved)
-            } else Toast.makeText(context, "Photo save nahi hui", Toast.LENGTH_SHORT).show()
-        }
-    }
-    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok && pendingCameraFile != null) {
-            val saved = pendingCameraFile!!.absolutePath
+    /** Save a picked/cropped uri into private storage and report it. */
+    fun saveAndReport(uri: Uri) {
+        val saved = context.savePickedPhoto(uri)
+        if (saved != null) {
             sessionFiles.filter { it != saved }.forEach { deleteSavedPhoto(it) }
             sessionFiles = listOf(saved)
             onPhotoChanged(saved)
-        } else {
-            // Cancelled camera shot: delete the temp file created for it.
-            pendingCameraFile?.let { deleteSavedPhoto(it.absolutePath) }
-        }
+        } else Toast.makeText(context, "Photo save nahi hui", Toast.LENGTH_SHORT).show()
+    }
+
+    /** The camera temp file is only needed until the crop finishes. */
+    fun clearCameraTemp() {
+        pendingCameraFile?.let { deleteSavedPhoto(it.absolutePath) }
         pendingCameraFile = null
         pendingCameraUri = null
+    }
+
+    val cropLauncher = rememberLauncherForActivityResult(CropImageContract()) { result ->
+        if (result.isSuccessful) {
+            val croppedUri = result.uriContent
+            if (croppedUri != null) saveAndReport(croppedUri)
+            else Toast.makeText(context, tr(lang, "cropFailed"), Toast.LENGTH_SHORT).show()
+        } else {
+            // Cancelled or failed: keep the old photo, save nothing, no crash.
+            // Teacher fix: a plain cancel used to show the "crop failed"
+            // toast too (CancelledResult carries a Cancellation error), which
+            // wrongly tells the user the crop failed. Cancel stays silent;
+            // only a real error shows the toast.
+            if (result.error != null && result !is CropImage.CancelledResult) {
+                Toast.makeText(context, tr(lang, "cropFailed"), Toast.LENGTH_SHORT).show()
+            }
+        }
+        clearCameraTemp()
+    }
+
+    fun launchCrop(sourceUri: Uri) {
+        // Teacher fix: CropImageOptions has NO named-arg constructor in
+        // CanHub 4.3.0 (verified against the real 4.3.0 source) — it is an
+        // open class with a no-arg constructor and mutable @JvmField vars.
+        // The Student's CropImageOptions(guidelines = ..., ...) call would
+        // NOT compile. Set the fields on a default instance instead.
+        val options = CropImageOptions().apply {
+            guidelines = CropImageView.Guidelines.ON
+            fixAspectRatio = cropRatio != CropRatio.FREE
+            if (cropRatio != CropRatio.FREE) {
+                aspectRatioX = cropRatio.x
+                aspectRatioY = cropRatio.y
+            }
+            outputCompressFormat = Bitmap.CompressFormat.JPEG
+            outputCompressQuality = 90
+            activityTitle = tr(lang, "cropPhoto")
+        }
+        cropLauncher.launch(CropImageContractOptions(uri = sourceUri, cropImageOptions = options))
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) launchCrop(uri)
+    }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok && pendingCameraUri != null) {
+            launchCrop(pendingCameraUri!!)
+        } else {
+            // Cancelled camera shot: delete the temp file created for it.
+            clearCameraTemp()
+        }
     }
     val cameraPermLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) {
@@ -182,6 +262,27 @@ fun PhotoPickerRow(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
+        // Crop size selector: the user picks the size before choosing a photo.
+        Text(tr(lang, "cropSize"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            CropRatio.values().forEach { ratio ->
+                val selected = ratio == cropRatio
+                OutlinedButton(
+                    onClick = { cropRatio = ratio },
+                    modifier = Modifier.weight(1f).height(32.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                    colors = if (selected) ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(ratio.label(lang), fontSize = 12.sp) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         // Preview of the currently saved photo, if any.
         if (photoUri.isNotBlank()) {
             Box(
