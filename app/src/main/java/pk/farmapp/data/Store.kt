@@ -4,18 +4,25 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.security.crypto.EncryptedFile
+import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class AppState(
     val crops: List<Crop> = emptyList(),
@@ -31,6 +38,11 @@ data class AppState(
     val mandi: List<MandiRate> = emptyList(),
     val settings: Settings = Settings(),
     val weather: String = "",
+    val weatherCode: Int = -1,
+    val areaName: String = "",
+    val daily: List<DailyForecast> = emptyList(),
+    val loadError: Boolean = false,
+    val uiMessage: String? = null,
     val loaded: Boolean = false
 ) {
     val totalKharcha: Long get() = crops.sumOf { it.kharcha } + tractor.sumOf { it.amount } + workers.sumOf { it.wage }
@@ -43,19 +55,77 @@ data class AppState(
 class FarmViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(AppState())
     val state: StateFlow<AppState> = _state.asStateFlow()
-    private val file: File get() = File(getApplication<Application>().filesDir, "farm_data.json")
+    private val filesDir: File get() = getApplication<Application>().filesDir
+    private val plainFile: File get() = File(filesDir, "farm_data.json")
+    private val plainBakFile: File get() = File(filesDir, "farm_data.json.bak")
+    private val encFile: File get() = File(filesDir, "farm_data.enc")
+    private val encBakFile: File get() = File(filesDir, "farm_data.enc.bak")
     private val http = OkHttpClient()
+    private val saveMutex = Mutex()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             load()
             fetchWeather()
+            fetchAreaName()
         }
+    }
+
+    // ---- encrypted storage (C4) ----
+    // Farm data lives in farm_data.enc, encrypted with EncryptedFile
+    // (AES-256-GCM, Android Keystore MasterKey). The old plaintext
+    // farm_data.json is migrated once on load and kept as farm_data.json.bak.
+
+    private fun masterKey(): MasterKey {
+        val context = getApplication<Application>()
+        return MasterKey.Builder(context)
+            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+            .build()
+    }
+
+    private fun encryptedFile(file: File): EncryptedFile {
+        val context = getApplication<Application>()
+        return EncryptedFile.Builder(
+            context, file, masterKey(),
+            EncryptedFile.FileEncryptionScheme.AES256_GCM_HKDF_4KB
+        ).build()
+    }
+
+    private fun readEncrypted(file: File): String {
+        encryptedFile(file).openFileInput().use { input ->
+            return input.readBytes().toString(Charsets.UTF_8)
+        }
+    }
+
+    /** Write JSON encrypted, atomically: temp file then rename. */
+    private fun writeEncrypted(json: String) {
+        val tmp = File(filesDir, "farm_data.enc.tmp")
+        encryptedFile(tmp).openFileOutput().use { out ->
+            out.write(json.toByteArray(Charsets.UTF_8))
+        }
+        if (encFile.exists()) encFile.delete()
+        tmp.renameTo(encFile)
+    }
+
+    /** Keep a backup copy of the encrypted data file (M15). */
+    private fun backupEncFile() {
+        try {
+            if (encFile.exists()) encFile.copyTo(encBakFile, overwrite = true)
+        } catch (_: Exception) { }
     }
 
     private fun load() {
         try {
-            if (!file.exists()) {
+            // Migration (C4): plaintext farm_data.json -> encrypted farm_data.enc (once).
+            if (!encFile.exists() && plainFile.exists()) {
+                try {
+                    val migrated = JSONObject(plainFile.readText())
+                    writeEncrypted(migrated.toString())
+                    if (plainBakFile.exists()) plainBakFile.delete()
+                    plainFile.renameTo(plainBakFile)
+                } catch (_: Exception) { /* fall through: try reading the plaintext below */ }
+            }
+            if (!encFile.exists() && !plainFile.exists()) {
                 // First run: seed the user's own reference demo data
                 // (screenshots 01/02/04) so the app opens looking exactly
                 // like the approved design. Every seeded row is editable
@@ -64,26 +134,15 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
                 save()
                 return
             }
-            val o = JSONObject(file.readText())
-            _state.update {
-                it.copy(
-                    crops = jsonList(o.optJSONArray("crops")) { Crop.fromJson(it) },
-                    udhar = jsonList(o.optJSONArray("udhar")) { UdharContact.fromJson(it) },
-                    tubewells = jsonList(o.optJSONArray("tubewells")) { Tubewell.fromJson(it) },
-                    reminders = jsonList(o.optJSONArray("reminders")) { Reminder.fromJson(it) },
-                    workers = jsonList(o.optJSONArray("workers")) { Worker.fromJson(it) },
-                    tractor = jsonList(o.optJSONArray("tractor")) { TractorEntry.fromJson(it) },
-                    stock = jsonList(o.optJSONArray("stock")) { StockItem.fromJson(it) },
-                    sales = jsonList(o.optJSONArray("sales")) { Sale.fromJson(it) },
-                    land = jsonList(o.optJSONArray("land")) { LandRecord.fromJson(it) },
-                    family = jsonList(o.optJSONArray("family")) { FamilyMember.fromJson(it) },
-                    mandi = jsonList(o.optJSONArray("mandi")) { MandiRate.fromJson(it) },
-                    settings = if (o.has("settings")) Settings.fromJson(o.getJSONObject("settings")) else Settings(),
-                    loaded = true
-                )
-            }
+            val text = if (encFile.exists()) readEncrypted(encFile) else plainFile.readText()
+            val o = JSONObject(text)
+            _state.update { stateFromJson(o, it) }
+            // After every successful load, keep a .bak copy (M15).
+            backupEncFile()
         } catch (_: Exception) {
-            _state.update { it.copy(loaded = true) }
+            // Corrupt data file (M15): do NOT silently load empty state —
+            // flag it so the UI can offer restore from backup.
+            _state.update { it.copy(loaded = true, loadError = true) }
         }
     }
 
@@ -95,26 +154,56 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
         return out
     }
 
-    /** Save current state to the private internal file (offline-first, app-private storage). */
+    /** Parse a full state JSON object on top of the current state. */
+    private fun stateFromJson(o: JSONObject, base: AppState): AppState {
+        return base.copy(
+            crops = jsonList(o.optJSONArray("crops")) { Crop.fromJson(it) },
+            udhar = jsonList(o.optJSONArray("udhar")) { UdharContact.fromJson(it) },
+            tubewells = jsonList(o.optJSONArray("tubewells")) { Tubewell.fromJson(it) },
+            reminders = jsonList(o.optJSONArray("reminders")) { Reminder.fromJson(it) },
+            workers = jsonList(o.optJSONArray("workers")) { Worker.fromJson(it) },
+            tractor = jsonList(o.optJSONArray("tractor")) { TractorEntry.fromJson(it) },
+            stock = jsonList(o.optJSONArray("stock")) { StockItem.fromJson(it) },
+            sales = jsonList(o.optJSONArray("sales")) { Sale.fromJson(it) },
+            land = jsonList(o.optJSONArray("land")) { LandRecord.fromJson(it) },
+            family = jsonList(o.optJSONArray("family")) { FamilyMember.fromJson(it) },
+            mandi = jsonList(o.optJSONArray("mandi")) { MandiRate.fromJson(it) },
+            settings = if (o.has("settings")) Settings.fromJson(o.getJSONObject("settings")) else base.settings,
+            loaded = true,
+            loadError = false
+        )
+    }
+
+    /** Serialise the whole state. With stripPin the PIN is blanked (C2, backup export). */
+    private fun stateToJson(s: AppState, stripPin: Boolean = false): JSONObject {
+        val o = JSONObject()
+        o.put("crops", JSONArray().apply { s.crops.forEach { put(it.toJson()) } })
+        o.put("udhar", JSONArray().apply { s.udhar.forEach { put(it.toJson()) } })
+        o.put("tubewells", JSONArray().apply { s.tubewells.forEach { put(it.toJson()) } })
+        o.put("reminders", JSONArray().apply { s.reminders.forEach { put(it.toJson()) } })
+        o.put("workers", JSONArray().apply { s.workers.forEach { put(it.toJson()) } })
+        o.put("tractor", JSONArray().apply { s.tractor.forEach { put(it.toJson()) } })
+        o.put("stock", JSONArray().apply { s.stock.forEach { put(it.toJson()) } })
+        o.put("sales", JSONArray().apply { s.sales.forEach { put(it.toJson()) } })
+        o.put("land", JSONArray().apply { s.land.forEach { put(it.toJson()) } })
+        o.put("family", JSONArray().apply { s.family.forEach { put(it.toJson()) } })
+        o.put("mandi", JSONArray().apply { s.mandi.forEach { put(it.toJson()) } })
+        o.put("settings", if (stripPin) s.settings.copy(pin = "").toJson() else s.settings.toJson())
+        return o
+    }
+
+    /** Save current state to the encrypted file (offline-first, app-private storage).
+     *  Writes are serialised with a Mutex (Minor 8) so rapid mutations cannot
+     *  complete out of order and lose newer writes. */
     fun save() {
-        val s = _state.value
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val o = JSONObject()
-                o.put("crops", JSONArray().apply { s.crops.forEach { put(it.toJson()) } })
-                o.put("udhar", JSONArray().apply { s.udhar.forEach { put(it.toJson()) } })
-                o.put("tubewells", JSONArray().apply { s.tubewells.forEach { put(it.toJson()) } })
-                o.put("reminders", JSONArray().apply { s.reminders.forEach { put(it.toJson()) } })
-                o.put("workers", JSONArray().apply { s.workers.forEach { put(it.toJson()) } })
-                o.put("tractor", JSONArray().apply { s.tractor.forEach { put(it.toJson()) } })
-                o.put("stock", JSONArray().apply { s.stock.forEach { put(it.toJson()) } })
-                o.put("sales", JSONArray().apply { s.sales.forEach { put(it.toJson()) } })
-                o.put("land", JSONArray().apply { s.land.forEach { put(it.toJson()) } })
-                o.put("family", JSONArray().apply { s.family.forEach { put(it.toJson()) } })
-                o.put("mandi", JSONArray().apply { s.mandi.forEach { put(it.toJson()) } })
-                o.put("settings", s.settings.toJson())
-                file.writeText(o.toString())
-            } catch (_: Exception) { }
+            saveMutex.withLock {
+                try {
+                    val s = _state.value
+                    writeEncrypted(stateToJson(s).toString())
+                    backupEncFile()
+                } catch (_: Exception) { }
+            }
         }
     }
 
@@ -137,43 +226,77 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
     fun importJson(text: String): Boolean {
         return try {
             val o = JSONObject(text)
-            _state.update {
-                it.copy(
-                    crops = jsonList(o.optJSONArray("crops")) { Crop.fromJson(it) },
-                    udhar = jsonList(o.optJSONArray("udhar")) { UdharContact.fromJson(it) },
-                    tubewells = jsonList(o.optJSONArray("tubewells")) { Tubewell.fromJson(it) },
-                    reminders = jsonList(o.optJSONArray("reminders")) { Reminder.fromJson(it) },
-                    workers = jsonList(o.optJSONArray("workers")) { Worker.fromJson(it) },
-                    tractor = jsonList(o.optJSONArray("tractor")) { TractorEntry.fromJson(it) },
-                    stock = jsonList(o.optJSONArray("stock")) { StockItem.fromJson(it) },
-                    sales = jsonList(o.optJSONArray("sales")) { Sale.fromJson(it) },
-                    land = jsonList(o.optJSONArray("land")) { LandRecord.fromJson(it) },
-                    family = jsonList(o.optJSONArray("family")) { FamilyMember.fromJson(it) },
-                    mandi = jsonList(o.optJSONArray("mandi")) { MandiRate.fromJson(it) },
-                    settings = if (o.has("settings")) Settings.fromJson(o.getJSONObject("settings")) else it.settings
-                )
-            }
+            _state.update { stateFromJson(o, it) }
             save(); true
         } catch (_: Exception) { false }
     }
 
+    /** Backup export (C2): the PIN is never written out, and the format carries a version. */
     fun exportJson(): String {
         val s = _state.value
-        val o = JSONObject()
-        o.put("crops", JSONArray().apply { s.crops.forEach { put(it.toJson()) } })
-        o.put("udhar", JSONArray().apply { s.udhar.forEach { put(it.toJson()) } })
-        o.put("tubewells", JSONArray().apply { s.tubewells.forEach { put(it.toJson()) } })
-        o.put("reminders", JSONArray().apply { s.reminders.forEach { put(it.toJson()) } })
-        o.put("workers", JSONArray().apply { s.workers.forEach { put(it.toJson()) } })
-        o.put("tractor", JSONArray().apply { s.tractor.forEach { put(it.toJson()) } })
-        o.put("stock", JSONArray().apply { s.stock.forEach { put(it.toJson()) } })
-        o.put("sales", JSONArray().apply { s.sales.forEach { put(it.toJson()) } })
-        o.put("land", JSONArray().apply { s.land.forEach { put(it.toJson()) } })
-        o.put("family", JSONArray().apply { s.family.forEach { put(it.toJson()) } })
-        o.put("mandi", JSONArray().apply { s.mandi.forEach { put(it.toJson()) } })
-        o.put("settings", s.settings.toJson())
+        val o = stateToJson(s, stripPin = true)
+        o.put("backupVersion", 2)
         return o.toString()
     }
+
+    /** Save a timestamped copy of the current encrypted data file (M14).
+     *  Called before import so the old data can be restored. Returns the
+     *  file name, or null on failure. */
+    fun backupCurrentState(): String? {
+        return try {
+            if (!encFile.exists()) return null
+            val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+            val name = "backup-$stamp.enc"
+            encFile.copyTo(File(filesDir, name), overwrite = false)
+            name
+        } catch (_: Exception) { null }
+    }
+
+    /** Clear the corrupt-data flag (M15) once the user has seen the error. */
+    fun clearLoadError() { _state.update { it.copy(loadError = false) } }
+
+    /** Restore from backup (M15): encrypted farm_data.enc.bak first, then the
+     *  plaintext farm_data.json.bak. On success the data is re-saved encrypted
+     *  and the error flag is cleared. Returns true on success. */
+    fun restoreBackup(): Boolean {
+        return try {
+            val text: String? = when {
+                encBakFile.exists() -> {
+                    encBakFile.copyTo(encFile, overwrite = true)
+                    readEncrypted(encFile)
+                }
+                plainBakFile.exists() -> {
+                    val plain = plainBakFile.readText()
+                    JSONObject(plain) // validate before overwriting the encrypted file
+                    writeEncrypted(plain)
+                    plain
+                }
+                else -> null
+            }
+            if (text == null) return false
+            val o = JSONObject(text)
+            _state.update { stateFromJson(o, it) }
+            save()
+            true
+        } catch (_: Exception) { false }
+    }
+
+    /** Clear all demo/user entries but keep settings (used by the "Clear demo data" button). */
+    fun clearAllData() {
+        _state.update {
+            it.copy(
+                crops = emptyList(), udhar = emptyList(), tubewells = emptyList(),
+                reminders = emptyList(), workers = emptyList(), tractor = emptyList(),
+                stock = emptyList(), sales = emptyList(), land = emptyList(),
+                family = emptyList(), mandi = emptyList()
+            )
+        }
+        save()
+    }
+
+    /** One-shot UI message (e.g. "Saved" / "Deleted") shown via SnackbarHost in App.kt. */
+    fun showMessage(msg: String) { _state.update { it.copy(uiMessage = msg) } }
+    fun clearUiMessage() { _state.update { it.copy(uiMessage = null) } }
 
     // ---- mutations (every one persists) ----
     fun upsertCrop(c: Crop) { _state.update { it.copy(crops = it.crops.filter { x -> x.id != c.id } + c) }; save() }
@@ -207,14 +330,47 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteFamily(id: String) { _state.update { it.copy(family = it.family.filter { x -> x.id != id }) }; save() }
     fun upsertMandi(m: MandiRate) { _state.update { it.copy(mandi = it.mandi.filter { x -> x.id != m.id } + m) }; save() }
     fun deleteMandi(id: String) { _state.update { it.copy(mandi = it.mandi.filter { x -> x.id != id }) }; save() }
-    fun updateSettings(s: Settings) { _state.update { it.copy(settings = s) }; save() }
+    fun updateSettings(s: Settings) {
+        val old = _state.value.settings
+        _state.update { it.copy(settings = s) }; save()
+        if (s.farmLat != old.farmLat || s.farmLng != old.farmLng) refreshLocationData()
+    }
 
-    /** Live weather from Open-Meteo (HTTPS only). Falls back silently offline. */
+    /** Re-fetch live weather + area name (e.g. right after the user saves a new farm location). */
+    fun refreshLocationData() { fetchWeather(); fetchAreaName() }
+
+    /** Saved farm coordinates, or Multan (Punjab) as the default. */
+    private fun farmCoords(): Pair<Double, Double> {
+        val st = _state.value.settings
+        return if (st.farmLat != 0.0) st.farmLat to st.farmLng else 30.18 to 71.47
+    }
+
+    /** WMO weather-code -> short Urdu condition word. */
+    private fun wmoWord(code: Int): String = when (code) {
+        0 -> "صاف"
+        1, 2 -> "ہلکے بادل"
+        3 -> "ابر آلود"
+        45, 48 -> "دھند"
+        51, 53, 55 -> "ہلکی بارش"
+        56, 57 -> "جمتی بارش"
+        61, 63, 65 -> "بارش"
+        66, 67 -> "جمتی بارش"
+        71, 73, 75, 77 -> "برف"
+        80, 81, 82 -> "بارش کے چھینٹے"
+        85, 86 -> "برف باری"
+        95 -> "گرج چمک"
+        96, 99 -> "گرج چمک + اولے"
+        else -> ""
+    }
+
+    /** Live weather from Open-Meteo (HTTPS only, no key). Falls back silently offline.
+     *  Current conditions plus the 7-day forecast (M24). */
     private fun fetchWeather() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                val (lat, lng) = farmCoords()
                 val req = Request.Builder()
-                    .url("https://api.open-meteo.com/v1/forecast?latitude=30.18&longitude=71.47&current=temperature_2m,relative_humidity_2m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKarachi&forecast_days=3")
+                    .url("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lng&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FKarachi&forecast_days=7")
                     .build()
                 http.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@launch
@@ -223,9 +379,74 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
                     val cur = o.getJSONObject("current")
                     val temp = cur.optDouble("temperature_2m", Double.NaN)
                     val hum = cur.optInt("relative_humidity_2m", -1)
-                    val text = if (!temp.isNaN()) "%.0f°C  •  Nami %d%%".format(temp, hum) else ""
-                    if (text.isNotEmpty()) withContext(Dispatchers.Main) {
-                        _state.update { it.copy(weather = text) }
+                    val wind = cur.optDouble("wind_speed_10m", Double.NaN)
+                    val code = cur.optInt("weather_code", -1)
+                    val cond = wmoWord(code)
+                    val text = if (!temp.isNaN()) {
+                        val parts = mutableListOf<String>()
+                        parts += "%.0f°C".format(temp)
+                        if (cond.isNotEmpty()) parts += cond
+                        if (!wind.isNaN()) parts += "ہوا %.0f km/h".format(wind)
+                        if (hum >= 0) parts += "نمی %d%%".format(hum)
+                        parts.joinToString("  •  ")
+                    } else ""
+                    val dailyList = mutableListOf<DailyForecast>()
+                    val dailyObj = o.optJSONObject("daily")
+                    if (dailyObj != null) {
+                        val times = dailyObj.optJSONArray("time")
+                        val maxs = dailyObj.optJSONArray("temperature_2m_max")
+                        val mins = dailyObj.optJSONArray("temperature_2m_min")
+                        val precips = dailyObj.optJSONArray("precipitation_probability_max")
+                        val codes = dailyObj.optJSONArray("weather_code")
+                        val n = times?.length() ?: 0
+                        for (i in 0 until n) {
+                            dailyList.add(
+                                DailyForecast(
+                                    date = times?.optString(i, "") ?: "",
+                                    max = maxs?.optDouble(i, 0.0) ?: 0.0,
+                                    min = mins?.optDouble(i, 0.0) ?: 0.0,
+                                    precipProb = precips?.optInt(i, 0) ?: 0,
+                                    code = codes?.optInt(i, -1) ?: -1
+                                )
+                            )
+                        }
+                    }
+                    if (text.isNotEmpty() || dailyList.isNotEmpty()) withContext(Dispatchers.Main) {
+                        _state.update { st ->
+                            var next = st
+                            if (text.isNotEmpty()) next = next.copy(weather = text, weatherCode = code)
+                            if (dailyList.isNotEmpty()) next = next.copy(daily = dailyList)
+                            next
+                        }
+                    }
+                }
+            } catch (_: Exception) { }
+        }
+    }
+
+    /** Area / village name for the saved farm coordinates, via OpenStreetMap Nominatim (free, no key). */
+    private fun fetchAreaName() {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val (lat, lng) = farmCoords()
+                val req = Request.Builder()
+                    .url("https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$lat&lon=$lng&zoom=10")
+                    .header("User-Agent", "KisanYar/1.2.0 (pk.farmapp)")
+                    .build()
+                http.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@launch
+                    val body = resp.body?.string() ?: return@launch
+                    val addr = JSONObject(body).optJSONObject("address") ?: return@launch
+                    val place = addr.optString("village")
+                        .ifEmpty { addr.optString("town") }
+                        .ifEmpty { addr.optString("city") }
+                        .ifEmpty { addr.optString("municipality") }
+                        .ifEmpty { addr.optString("county") }
+                    if (place.isEmpty()) return@launch
+                    val stateName = addr.optString("state")
+                    val name = if (stateName.isNotEmpty()) "$place, $stateName" else place
+                    withContext(Dispatchers.Main) {
+                        _state.update { it.copy(areaName = name) }
                     }
                 }
             } catch (_: Exception) { }

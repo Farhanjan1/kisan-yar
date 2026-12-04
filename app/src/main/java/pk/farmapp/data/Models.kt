@@ -12,16 +12,33 @@ fun newId(): String = UUID.randomUUID().toString().take(8)
 fun todayStr(): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 fun nowTimeStr(): String = SimpleDateFormat("HH:mm", Locale.US).format(Date())
 
-/** Pakistani Rupees formatting: Rs 12,500 */
+/** Date string N days ago (yyyy-MM-dd) — keeps seeded demo data recent. */
+fun daysAgo(n: Int): String {
+    val cal = Calendar.getInstance()
+    cal.add(Calendar.DAY_OF_YEAR, -n)
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+}
+
+/** One day of the 7-day forecast (Open-Meteo `daily` arrays). Date is yyyy-MM-dd. */
+data class DailyForecast(
+    val date: String = "",
+    val max: Double = 0.0,
+    val min: Double = 0.0,
+    val precipProb: Int = 0,
+    val code: Int = -1
+)
+
+/** Pakistani Rupees formatting, lakh grouping: Rs 1,25,000 */
 fun pkr(amount: Long): String {
     val neg = amount < 0
     var s = kotlin.math.abs(amount).toString()
     val out = StringBuilder()
     var count = 0
+    var group = 3 // first group from the right is 3 digits, then groups of 2
     for (i in s.length - 1 downTo 0) {
         out.append(s[i])
         count++
-        if (count == 3 && i > 0) { out.append(','); count = 0 }
+        if (count == group && i > 0) { out.append(','); count = 0; group = 2 }
     }
     return "Rs " + (if (neg) "-" else "") + out.reverse().toString()
 }
@@ -118,44 +135,44 @@ data class Crop(
  */
 fun seedAppState(): AppState {
     val tomato = Crop(
-        name = "Tomato", variety = "Cherry Tomato", date = "2024-10-12",
+        name = "Tomato", variety = "Cherry Tomato", date = daysAgo(20),
         plot = "Plot B-3", quantity = "45 crates", profitPct = 12,
         soldKg = 25.0, ratePerKg = 290,
         partnerName = "Ahmed Khan", partnerPhone = "+92 300 1234567", partnerPct = 50,
         entries = listOf(
-            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2400, date = "2024-10-12"),
-            CropEntry(kind = "PANI", label = "Water", amount = 1200, date = "2024-10-20"),
-            CropEntry(kind = "KHARCHA", label = "Expense", amount = 5600, date = "2024-10-25"),
-            CropEntry(kind = "BIKRI", label = "Bikri", amount = 34200, date = "2024-11-26")
+            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2400, date = daysAgo(20)),
+            CropEntry(kind = "PANI", label = "Water", amount = 1200, date = daysAgo(12)),
+            CropEntry(kind = "KHARCHA", label = "Expense", amount = 5600, date = daysAgo(8)),
+            CropEntry(kind = "BIKRI", label = "Bikri", amount = 34200, date = daysAgo(5))
         )
     )
     val onion = Crop(
-        name = "Onion", date = "2024-10-10", quantity = "30 bags", profitPct = 5,
+        name = "Onion", date = daysAgo(12), quantity = "30 bags", profitPct = 5,
         soldKg = 25.0, ratePerKg = 152,
         entries = listOf(
-            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1000, date = "2024-10-10"),
-            CropEntry(kind = "PANI", label = "Water", amount = 500, date = "2024-10-18"),
-            CropEntry(kind = "KHARCHA", label = "Expense", amount = 1500, date = "2024-10-22"),
-            CropEntry(kind = "BIKRI", label = "Bikri", amount = 5850, date = "2024-11-20")
+            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1000, date = daysAgo(12)),
+            CropEntry(kind = "PANI", label = "Water", amount = 500, date = daysAgo(8)),
+            CropEntry(kind = "KHARCHA", label = "Expense", amount = 1500, date = daysAgo(5)),
+            CropEntry(kind = "BIKRI", label = "Bikri", amount = 5850, date = daysAgo(2))
         )
     )
     val wheat = Crop(
-        name = "Wheat", date = "2024-10-05", quantity = "20 maunds", profitPct = 18,
+        name = "Wheat", date = daysAgo(20), quantity = "20 maunds", profitPct = 18,
         entries = listOf(
-            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2000, date = "2024-10-05"),
-            CropEntry(kind = "PANI", label = "Water", amount = 1000, date = "2024-10-15"),
-            CropEntry(kind = "KHARCHA", label = "Expense", amount = 2000, date = "2024-10-20"),
-            CropEntry(kind = "BIKRI", label = "Bikri", amount = 12100, date = "2024-11-25")
+            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2000, date = daysAgo(20)),
+            CropEntry(kind = "PANI", label = "Water", amount = 1000, date = daysAgo(15)),
+            CropEntry(kind = "KHARCHA", label = "Expense", amount = 2000, date = daysAgo(12)),
+            CropEntry(kind = "BIKRI", label = "Bikri", amount = 12100, date = daysAgo(3))
         )
     )
     val potato = Crop(
-        name = "Potato", date = "2024-10-10", quantity = "30 kg", profitPct = 8,
+        name = "Potato", date = daysAgo(12), quantity = "30 kg", profitPct = 8,
         soldKg = 30.0, ratePerKg = 153,
         entries = listOf(
-            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1200, date = "2024-10-10"),
-            CropEntry(kind = "PANI", label = "Water", amount = 600, date = "2024-10-18"),
-            CropEntry(kind = "KHARCHA", label = "Expense", amount = 1800, date = "2024-10-22"),
-            CropEntry(kind = "BIKRI", label = "Bikri", amount = 8200, date = "2024-11-22")
+            CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1200, date = daysAgo(12)),
+            CropEntry(kind = "PANI", label = "Water", amount = 600, date = daysAgo(8)),
+            CropEntry(kind = "KHARCHA", label = "Expense", amount = 1800, date = daysAgo(5)),
+            CropEntry(kind = "BIKRI", label = "Bikri", amount = 8200, date = daysAgo(2))
         )
     )
     return AppState(
@@ -164,17 +181,17 @@ fun seedAppState(): AppState {
             UdharContact(
                 name = "Ahmed Khan", phone = "+92 300 1234567",
                 tx = listOf(
-                    UdharTx(type = "DIYA", amount = 5000, date = "2024-11-01", note = "Khad"),
-                    UdharTx(type = "LIYA", amount = 2000, date = "2024-11-10", note = "Wapsi")
+                    UdharTx(type = "DIYA", amount = 5000, date = daysAgo(5), note = "Khad"),
+                    UdharTx(type = "LIYA", amount = 2000, date = daysAgo(2), note = "Wapsi")
                 )
             ),
             UdharContact(
                 name = "Ali Raza", phone = "+92 321 7654321",
-                tx = listOf(UdharTx(type = "DIYA", amount = 10000, date = "2024-11-05"))
+                tx = listOf(UdharTx(type = "DIYA", amount = 10000, date = daysAgo(3)))
             )
         ),
         tubewells = listOf(
-            Tubewell(customer = "Ch. Ahmed", ratePerHour = 1000, startDate = "2024-11-02", startTime = "10:00", endDate = "2024-11-02", endTime = "13:30")
+            Tubewell(customer = "Ch. Ahmed", ratePerHour = 1000, startDate = daysAgo(1), startTime = "10:00", endDate = daysAgo(1), endTime = "13:30")
         ),
         reminders = listOf(
             Reminder(title = "Tamatar ko pani dein", date = todayStr(), time = "08:00"),
