@@ -89,8 +89,16 @@ private val UR = mapOf(
     "clearDemo" to "ڈیمو ڈیٹا صاف کریں",
     "themeBlue" to "نیلا",
     "themeBrown" to "بھورا",
+    "themeSabz" to "سبز",
+    "dangerZone" to "ڈینجر زون",
     "kulTotal" to "کل",
-    "loading" to "لوڈ ہو رہا ہے"
+    "loading" to "لوڈ ہو رہا ہے",
+    "generalSettings" to "عمومی سیٹنگز",
+    "autoBackup" to "خودکار بیک اپ",
+    "wifiOnlySync" to "صرف وائی فائی پر سنک",
+    "wifiSyncNote" to "Firebase سنک آنے پر کام کرے گا",
+    "pinSet" to "پن لگا ہوا ہے",
+    "pinNotSet" to "پن نہیں لگا"
 )
 
 private val PA = mapOf(
@@ -188,8 +196,16 @@ private val PA = mapOf(
     "clearDemo" to "ڈیمو ڈیٹا صاف کرو",
     "themeBlue" to "نیلا",
     "themeBrown" to "بھورا",
+    "themeSabz" to "سبز",
+    "dangerZone" to "ڈینجر زون",
     "kulTotal" to "کل",
-    "loading" to "لوڈ ہو رہیا اے"
+    "loading" to "لوڈ ہو رہیا اے",
+    "generalSettings" to "عام سیٹنگز",
+    "autoBackup" to "خودکار بیک اپ",
+    "wifiOnlySync" to "صرف وائی فائی تے سنک",
+    "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
+    "pinSet" to "پن لگیا ہویا اے",
+    "pinNotSet" to "پن نہیں لگیا"
 )
 
 private val SK = mapOf(
@@ -287,8 +303,16 @@ private val SK = mapOf(
     "clearDemo" to "ڈیمو ڈیٹا صاف کرو",
     "themeBlue" to "نیلا",
     "themeBrown" to "بھورا",
+    "themeSabz" to "سبز",
+    "dangerZone" to "ڈینجر زون",
     "kulTotal" to "کل",
-    "loading" to "لوڈ تھی رہیا ہے"
+    "loading" to "لوڈ تھی رہیا ہے",
+    "generalSettings" to "عام سیٹنگز",
+    "autoBackup" to "خودکار بیک اپ",
+    "wifiOnlySync" to "صرف وائی فائی تے سنک",
+    "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
+    "pinSet" to "پن لگیا ہویا اے",
+    "pinNotSet" to "پن نہیں لگیا"
 )
 
 private val RU = mapOf(
@@ -374,6 +398,14 @@ private val RU = mapOf(
     "clearDemo" to "Clear demo data",
     "themeBlue" to "Blue",
     "themeBrown" to "Brown",
+    "themeSabz" to "Sabz",
+    "dangerZone" to "Danger Zone",
     "kulTotal" to "Total",
-    "loading" to "Loading…"
+    "loading" to "Loading…",
+    "generalSettings" to "Aam Settings",
+    "autoBackup" to "Auto Backup",
+    "wifiOnlySync" to "Wi-Fi Only Sync",
+    "wifiSyncNote" to "Firebase sync aane par kaam karega",
+    "pinSet" to "PIN laga hua hai",
+    "pinNotSet" to "PIN nahi laga"
 )
