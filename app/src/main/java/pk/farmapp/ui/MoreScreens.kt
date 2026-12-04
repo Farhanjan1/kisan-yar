@@ -10,6 +10,7 @@ import android.location.LocationListener
 import android.location.LocationManager
 import android.net.Uri
 import android.os.Looper
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -34,10 +35,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.CloudUpload
@@ -45,12 +48,16 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.WaterDrop
@@ -238,7 +245,7 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard {
                     Text(w.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     RowLabelValue(if (w.present) tr(lang, "present") else tr(lang, "absent"), pkr(w.wage))
-                    Text(w.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Text(w.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openForm(w) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
                         OutlinedButton(onClick = { deleteId = w.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
@@ -314,7 +321,7 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard {
                     RowLabelValue("${t.kind} — ${t.label}", pkr(t.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(t.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Text(t.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Row {
                             IconButton(onClick = { openForm(t) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -469,7 +476,7 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard {
                     RowLabelValue("${s.buyer} — ${s.crop}", pkr(s.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Row {
                             IconButton(onClick = { openForm(s) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = s.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -694,7 +701,7 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard {
                     RowLabelValue(m.crop, pkr(m.rate))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(m.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Text(m.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                         Row {
                             IconButton(onClick = { openForm(m) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = m.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -752,7 +759,7 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "fasalDoctor"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        Text(tr(lang, "doctorSteps"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr(lang, "doctorSteps"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f)) {
             item {
@@ -791,25 +798,40 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
  * green Save Changes button and the "Kisan Yar • v1.2.0" footer.
  */
 @Composable
+/**
+ * Settings / Profile — compact, WhatsApp-style list matching the approved
+ * v3 mockup: small header, small profile card (tap to edit), grouped rows
+ * with icons and switches, honest backup copy, danger zone, version footer.
+ * The profile edit form lives on its own page (ProfileEditScreen) so this
+ * screen stays dense and compact. Nothing above 18sp.
+ */
 fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText: (String) -> Unit) {
     val state by vm.state.collectAsState()
     val s = state.settings
     val context = LocalContext.current
-    var farmerName by remember(s.farmerName) { mutableStateOf(s.farmerName) }
-    var farmName by remember(s.farmName) { mutableStateOf(s.farmName) }
-    var phone by remember(s.phone) { mutableStateOf(s.phone) }
-    var village by remember(s.village) { mutableStateOf(s.village) }
-    // User's own photos: gallery + camera, saved privately (PhotoPicker.kt).
-    var profilePhotoUri by remember(s.profilePhotoUri) { mutableStateOf(s.profilePhotoUri) }
-    var farmPhotoUri by remember(s.farmPhotoUri) { mutableStateOf(s.farmPhotoUri) }
+    var showEdit by remember { mutableStateOf(false) }
     var pin by remember { mutableStateOf("") }
+    var pinStored by remember {
+        mutableStateOf(
+            try { FarmViewModel.pinPrefs(context).getString("pin", "") ?: "" } catch (_: Exception) { "" }
+        )
+    }
     var locText by remember { mutableStateOf("") }
     var importMsg by remember { mutableStateOf("") }
-    var savedMsg by remember { mutableStateOf("") }
     var showRemovePin by remember { mutableStateOf(false) }
+    var showPinDialog by remember { mutableStateOf(false) }
+    var showLangDialog by remember { mutableStateOf(false) }
     var showImportConfirm by remember { mutableStateOf(false) }
     var pendingImportText by remember { mutableStateOf<String?>(null) }
     var showClearDemo by remember { mutableStateOf(false) }
+
+    val pinIsSet = pinStored.isNotEmpty() || s.pin.isNotEmpty()
+    val langName = when (s.language) {
+        "pa" -> "Punjabi"
+        "sk" -> "Saraiki"
+        "ur" -> "اردو"
+        else -> "Roman Urdu"
+    }
 
     // Fresh location (one shot) — called from the permission callback too,
     // so granting permission saves the location with the same tap.
@@ -846,8 +868,11 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
             } catch (_: Exception) { importMsg = "Backup file theek nahi" }
         }
     }
-    val margin = if (state.totalBikri > 0) (state.totalProfit * 100 / state.totalBikri).toInt() else 0
-    val expenseRatio = if (state.totalBikri > 0) (state.totalKharcha * 100 / state.totalBikri).toInt() else 0
+
+    if (showEdit) {
+        ProfileEditScreen(vm, lang, onBack = { showEdit = false })
+        return
+    }
 
     Column(
         Modifier
@@ -857,11 +882,12 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
         RefSubHeader(tr(lang, "settings"), theme = s.theme, onBack = onBack)
         LazyColumn(Modifier.weight(1f)) {
             item { Spacer(Modifier.height(8.dp)) }
-            // ---- Profile header, WhatsApp style ----
+            // ---- Profile card (compact, tap to edit) ----
             item {
                 Card(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clickable { showEdit = true },
+                    shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
@@ -871,192 +897,96 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                     ) {
                         PhotoAvatar(
                             s.farmerName.ifBlank { s.farmName },
-                            photoUri = profilePhotoUri, size = 56.dp, fontSize = 18
+                            photoUri = s.profilePhotoUri, size = 40.dp, fontSize = 14
                         )
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-                            Text("${s.farmName} • ${s.village}, Pakistan", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                            if (s.phone.isNotBlank()) Text(s.phone, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                listOf(s.farmName, s.village).filter { it.isNotBlank() }.joinToString(" • ").ifBlank { s.phone },
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1
+                            )
                         }
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
                     }
                 }
             }
-            // ---- Account ----
-            item { SettingsSectionHeader(tr(lang, "profile")) }
+            // ---- General settings ----
+            item { SettingsSectionHeader(tr(lang, "generalSettings")) }
             item {
                 SettingsCard {
-                    Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it })
-                    Spacer(Modifier.height(10.dp))
-                    Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, farmPhotoUri, onPhotoChanged = { farmPhotoUri = it })
-                    Field(tr(lang, "farmerName"), farmerName, { farmerName = it })
-                    Field(tr(lang, "farmName"), farmName, { farmName = it })
-                    Field(tr(lang, "phone"), phone, { phone = it })
-                    Field(tr(lang, "village"), village, { village = it })
-                    Spacer(Modifier.height(4.dp))
-                    Text(tr(lang, "pinLock"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Field(tr(lang, "setPin"), pin, { pin = it.filter { c -> c.isDigit() }.take(6) }, number = true)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = {
-                            if (pin.isNotEmpty()) {
-                                try {
-                                    FarmViewModel.pinPrefs(context).edit().putString("pin", pin).apply()
-                                } catch (_: Exception) { }
-                                vm.updateSettings(s.copy(pin = pin))
-                                pin = ""
+                    SettingsRow(
+                        icon = Icons.Filled.Language,
+                        title = tr(lang, "language"),
+                        subtitle = langName,
+                        onClick = { showLangDialog = true }
+                    )
+                    SettingsDivider()
+                    // Theme: palette icon + label + 3 named dots (Sabz/Neela/Bhoora), 28dp, check on selected.
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier.size(36.dp).clip(CircleShape).background(RefProfitPillBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Palette, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(tr(lang, "theme"), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            listOf(
+                                Triple("green", RefHeaderGreen, tr(lang, "themeSabz")),
+                                Triple("blue", themePrimary("blue"), tr(lang, "themeBlue")),
+                                Triple("brown", themePrimary("brown"), tr(lang, "themeBrown"))
+                            ).forEach { (code, color, label) ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(
+                                        modifier = Modifier.size(28.dp).clip(CircleShape).background(color)
+                                            .clickable { vm.updateSettings(s.copy(theme = code)) },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (s.theme == code) {
+                                            Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
-                        }, modifier = Modifier.weight(1f)) { Text(tr(lang, "save"), fontSize = 14.sp) }
-                        OutlinedButton(onClick = { showRemovePin = true }, modifier = Modifier.weight(1f)) { Text(tr(lang, "removePin"), fontSize = 14.sp) }
+                        }
                     }
-                    Text("PIN EncryptedSharedPreferences (AES-256-GCM) mein save hota hai.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                }
-            }
-            // ---- Appearance ----
-            item { SettingsSectionHeader(tr(lang, "theme")) }
-            item {
-                SettingsCard {
+                    SettingsDivider()
                     SettingsRow(
                         icon = Icons.Filled.DarkMode,
                         title = tr(lang, "darkMode"),
                         trailing = {
-                            Switch(
+                            SettingsSwitch(
                                 checked = s.darkMode,
-                                onCheckedChange = { vm.updateSettings(s.copy(darkMode = it)) },
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = RefHeaderGreen,
-                                    uncheckedThumbColor = Color.White,
-                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                                )
+                                onCheckedChange = { vm.updateSettings(s.copy(darkMode = it)) }
                             )
                         }
                     )
                     SettingsDivider()
-                    Text(tr(lang, "themePicker"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
-                    Text(tr(lang, "chooseTheme"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    Spacer(Modifier.height(10.dp))
-                    val themes = listOf(
-                        Triple("green", RefHeaderGreen, "Green"),
-                        Triple("light", themePrimary("light"), ""),
-                        Triple("teal", themePrimary("teal"), ""),
-                        Triple("darkgreen", themePrimary("darkgreen"), ""),
-                        Triple("olive", themePrimary("olive"), ""),
-                        Triple("blue", themePrimary("blue"), tr(lang, "themeBlue")),
-                        Triple("brown", themePrimary("brown"), tr(lang, "themeBrown"))
-                    )
-                    themes.chunked(4).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            row.forEach { (code, color, label) ->
-                                ThemeColorCircle(
-                                    color = color,
-                                    selected = s.theme == code,
-                                    label = label,
-                                    onClick = { vm.updateSettings(s.copy(theme = code)) }
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                    }
-                    Spacer(Modifier.height(6.dp))
-                }
-            }
-            // ---- Language & Currency ----
-            item { SettingsSectionHeader(tr(lang, "language")) }
-            item {
-                SettingsCard {
-                    Text(tr(lang, "language"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(10.dp))
-                    val langs = listOf(
-                        "sk" to "Saraiki", "pa" to "Punjabi",
-                        "ur" to "اردو", "ru" to "Roman Urdu"
-                    )
-                    langs.chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            row.forEach { (code, label) ->
-                                val sel = s.language == code
-                                Card(
-                                    modifier = Modifier.weight(1f).clickable { vm.updateSettings(s.copy(language = code)) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = if (sel) RefProfitPillBg else MaterialTheme.colorScheme.surface
-                                    ),
-                                    border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, RefHeaderGreen) else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                                ) {
-                                    Row(
-                                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        if (code == "ur") {
-                                            Column {
-                                                Text("اردو", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                                Text("Urdu", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                                            }
-                                        } else {
-                                            Text(label, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, fontSize = 15.sp)
-                                        }
-                                        if (sel) GreenCheckCircle()
-                                    }
+                    SettingsRow(
+                        icon = Icons.Filled.Lock,
+                        title = tr(lang, "pinLock"),
+                        trailing = {
+                            SettingsSwitch(
+                                checked = pinIsSet,
+                                onCheckedChange = { on ->
+                                    if (on) showPinDialog = true else showRemovePin = true
                                 }
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    SettingsDivider()
-                    Spacer(Modifier.height(10.dp))
-                    Text(tr(lang, "currencyAmounts"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Text("Pakistani Rupees (PKR)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    Spacer(Modifier.height(8.dp))
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = RefProfitPillBg),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text(tr(lang, "profit"), fontSize = 13.sp, color = RefHeaderGreen)
-                            Text(pkr(state.totalProfit), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = RefHeaderGreen)
-                            Text("${tr(lang, "thisMonth")} +$margin% ↑", fontSize = 12.sp, color = RefHeaderGreen)
-                        }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = RefPeachBg),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                            Text(tr(lang, "totalExpense"), fontSize = 13.sp, color = Color(0xFF7A4A00))
-                            Text(pkr(state.totalKharcha), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF5D4037))
-                            Text("${tr(lang, "thisMonth")} -$expenseRatio% ↓", fontSize = 12.sp, color = Color(0xFF7A4A00))
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    GreenButton(tr(lang, "saveChanges")) {
-                        vm.updateSettings(
-                            s.copy(
-                                farmerName = farmerName, farmName = farmName,
-                                phone = phone, village = village,
-                                profilePhotoUri = profilePhotoUri, farmPhotoUri = farmPhotoUri
                             )
-                        )
-                        savedMsg = tr(lang, "saveChanges")
-                    }
-                    if (savedMsg.isNotEmpty()) {
-                        Text(savedMsg, color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                    }
+                        }
+                    )
                 }
             }
             // ---- Data & Backup ----
             item { SettingsSectionHeader(tr(lang, "backup")) }
             item {
                 SettingsCard {
-                    Text(tr(lang, "backup"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Text(tr(lang, "backupInfo"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1073,26 +1003,41 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                     }
                     if (importMsg.isNotEmpty()) Text(importMsg, fontSize = 12.sp)
                     SettingsDivider()
-                    Spacer(Modifier.height(10.dp))
-                    Text(tr(lang, "demoData"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedButton(onClick = { showClearDemo = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError)
-                        Spacer(Modifier.width(4.dp))
-                        Text(tr(lang, "clearDemo"), fontSize = 14.sp)
-                    }
+                    SettingsRow(
+                        icon = Icons.Filled.Backup,
+                        title = tr(lang, "autoBackup"),
+                        trailing = {
+                            SettingsSwitch(
+                                checked = s.autoBackup,
+                                onCheckedChange = { vm.updateSettings(s.copy(autoBackup = it)) }
+                            )
+                        }
+                    )
                     SettingsDivider()
-                    Spacer(Modifier.height(10.dp))
-                    Text(tr(lang, "location"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
-                    // Area / village name, shown prominently (reverse-geocoded from saved coordinates).
+                    SettingsRow(
+                        icon = Icons.Filled.Shield,
+                        title = tr(lang, "wifiOnlySync"),
+                        trailing = {
+                            SettingsSwitch(
+                                checked = s.wifiOnlySync,
+                                onCheckedChange = { vm.updateSettings(s.copy(wifiOnlySync = it)) }
+                            )
+                        }
+                    )
+                }
+            }
+            // ---- Location (compact, kept) ----
+            item { SettingsSectionHeader(tr(lang, "location")) }
+            item {
+                SettingsCard {
                     val area = state.areaName.ifEmpty { s.village }
                     if (area.isNotEmpty()) Text(
                         "${tr(lang, "area")}: $area",
-                        fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         if (s.farmLat != 0.0) "Lat: ${s.farmLat}, Lng: ${s.farmLng}" else "—",
-                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (locText.isNotEmpty()) Text(locText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.height(6.dp))
@@ -1125,21 +1070,79 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                     }
                 }
             }
+            // ---- Danger zone: demo data ----
+            item { SettingsSectionHeader(tr(lang, "dangerZone")) }
+            item {
+                SettingsCard {
+                    SettingsRow(
+                        icon = Icons.Filled.Delete,
+                        title = tr(lang, "clearDemo"),
+                        titleColor = RefError,
+                        iconTint = RefError,
+                        onClick = { showClearDemo = true }
+                    )
+                }
+            }
             // ---- About ----
-            item { SettingsSectionHeader(tr(lang, "app")) }
             item {
                 SettingsCard {
                     Text(
                         "Kisan Yar • v${BuildConfig.VERSION_NAME}",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp,
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
                     )
                 }
             }
-            item { Spacer(Modifier.height(8.dp)) }
-            item { BackButton(lang, onBack) }
             item { Spacer(Modifier.height(16.dp)) }
         }
+    }
+    // ---- Dialogs ----
+    if (showLangDialog) {
+        AlertDialog(
+            onDismissRequest = { showLangDialog = false },
+            title = { Text(tr(lang, "language"), fontSize = 18.sp) },
+            text = {
+                Column {
+                    listOf("sk" to "Saraiki", "pa" to "Punjabi", "ur" to "اردو", "ru" to "Roman Urdu").forEach { (code, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                vm.updateSettings(s.copy(language = code))
+                                showLangDialog = false
+                            }.padding(vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                            if (s.language == code) GreenCheckCircle()
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showLangDialog = false }) { Text(tr(lang, "cancel")) } }
+        )
+    }
+    if (showPinDialog) {
+        AlertDialog(
+            onDismissRequest = { showPinDialog = false; pin = "" },
+            title = { Text(tr(lang, "setPin"), fontSize = 18.sp) },
+            text = {
+                Field(tr(lang, "enterPin"), pin, { pin = it.filter { c -> c.isDigit() }.take(6) }, number = true)
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (pin.isNotEmpty()) {
+                        try {
+                            FarmViewModel.pinPrefs(context).edit().putString("pin", pin).apply()
+                        } catch (_: Exception) { }
+                        vm.updateSettings(s.copy(pin = pin))
+                        pinStored = pin
+                        pin = ""
+                        showPinDialog = false
+                    }
+                }) { Text(tr(lang, "save")) }
+            },
+            dismissButton = { TextButton(onClick = { showPinDialog = false; pin = "" }) { Text(tr(lang, "cancel")) } }
+        )
     }
     if (showRemovePin) {
         AlertDialog(
@@ -1149,6 +1152,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                 Button(onClick = {
                     try { FarmViewModel.pinPrefs(context).edit().remove("pin").apply() } catch (_: Exception) { }
                     vm.updateSettings(s.copy(pin = ""))
+                    pinStored = ""
                     showRemovePin = false
                 }) { Text(tr(lang, "delete")) }
             },
@@ -1182,21 +1186,93 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
     }
 }
 
+/** Small green switch used on settings rows (dark mode, PIN, backup...). */
+@Composable
+private fun SettingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Switch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = Color.White,
+            checkedTrackColor = RefHeaderGreen,
+            uncheckedThumbColor = Color.White,
+            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    )
+}
+
+/**
+ * Profile edit page (own screen behind the Settings profile card): photo
+ * pickers + name/farm/phone/village fields + save. Compact, 16sp fields.
+ */
+@Composable
+private fun ProfileEditScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
+    val state by vm.state.collectAsState()
+    val s = state.settings
+    var farmerName by remember(s.farmerName) { mutableStateOf(s.farmerName) }
+    var farmName by remember(s.farmName) { mutableStateOf(s.farmName) }
+    var phone by remember(s.phone) { mutableStateOf(s.phone) }
+    var village by remember(s.village) { mutableStateOf(s.village) }
+    var profilePhotoUri by remember(s.profilePhotoUri) { mutableStateOf(s.profilePhotoUri) }
+    var farmPhotoUri by remember(s.farmPhotoUri) { mutableStateOf(s.farmPhotoUri) }
+    var savedMsg by remember { mutableStateOf("") }
+    // System Back on this page returns to the Settings list, not Home.
+    BackHandler { onBack() }
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    ) {
+        RefSubHeader(tr(lang, "profile"), theme = s.theme, onBack = onBack)
+        LazyColumn(Modifier.weight(1f)) {
+            item { Spacer(Modifier.height(8.dp)) }
+            item {
+                SettingsCard {
+                    Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(4.dp))
+                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it })
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(4.dp))
+                    PhotoPickerRow(lang, farmPhotoUri, onPhotoChanged = { farmPhotoUri = it })
+                    Field(tr(lang, "farmerName"), farmerName, { farmerName = it })
+                    Field(tr(lang, "farmName"), farmName, { farmName = it })
+                    Field(tr(lang, "phone"), phone, { phone = it })
+                    Field(tr(lang, "village"), village, { village = it })
+                    Spacer(Modifier.height(4.dp))
+                    GreenButton(tr(lang, "saveChanges")) {
+                        vm.updateSettings(
+                            s.copy(
+                                farmerName = farmerName, farmName = farmName,
+                                phone = phone, village = village,
+                                profilePhotoUri = profilePhotoUri, farmPhotoUri = farmPhotoUri
+                            )
+                        )
+                        savedMsg = tr(lang, "saved")
+                    }
+                    if (savedMsg.isNotEmpty()) {
+                        Text(savedMsg, color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+}
+
 /** Small gray section header above a grouped settings card, WhatsApp style. */
 @Composable
 private fun SettingsSectionHeader(title: String) {
     Text(
-        title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = RefMuted,
+        title.uppercase(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RefMuted,
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)
     )
 }
 
-/** White grouped card for one settings section: 16dp side margins, 12dp radius, soft shadow. */
+/** White grouped card for one settings section: 16dp side margins, 14dp radius, soft shadow. */
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -1212,12 +1288,14 @@ private fun SettingsDivider() {
     )
 }
 
-/** One settings row: tinted icon circle, 16sp title, optional 13sp subtitle, chevron or trailing control. */
+/** One settings row: tinted icon circle, 16sp title, optional 12sp subtitle, chevron or trailing control. */
 @Composable
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
     subtitle: String = "",
+    titleColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconTint: Color = RefHeaderGreen,
     onClick: (() -> Unit)? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
@@ -1232,12 +1310,12 @@ private fun SettingsRow(
             modifier = Modifier.size(36.dp).clip(CircleShape).background(RefProfitPillBg),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, fontSize = 16.sp, color = titleColor)
+            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (trailing != null) {
             trailing()
