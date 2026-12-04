@@ -213,7 +213,7 @@ fun PhotoPickerRow(
             ) {
                 Icon(Icons.Filled.Image, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "gallery"), fontSize = 13.sp)
+                Text(tr(lang, "gallery"), fontSize = 12.sp)
             }
             OutlinedButton(
                 onClick = {
@@ -230,7 +230,7 @@ fun PhotoPickerRow(
             ) {
                 Icon(Icons.Filled.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(tr(lang, "camera"), fontSize = 13.sp)
+                Text(tr(lang, "camera"), fontSize = 12.sp)
             }
             if (photoUri.isNotBlank()) {
                 OutlinedButton(
