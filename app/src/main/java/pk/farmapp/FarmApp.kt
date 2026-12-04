@@ -1,15 +1,16 @@
 package pk.farmapp
 
 import android.app.Application
+import pk.farmapp.data.ReminderScheduler
 
 /**
- * Application class. Initialises encrypted storage (see docs/SECURITY_PLAN.md):
- * the Room/SQLCipher database key lives in EncryptedSharedPreferences backed
- * by the Android Keystore, so no plaintext key ever sits on disk.
+ * Application class. Farm data is stored encrypted on device
+ * (EncryptedFile + Android Keystore master key, see Store.kt);
+ * reminders fire through exact alarms (see ReminderScheduler).
  */
 class FarmApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        // TODO: init EncryptedStorage + WorkManager reminders when UI lands.
+        ReminderScheduler.createChannel(this)
     }
 }
