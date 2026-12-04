@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.sp
 import java.util.Calendar
 import pk.farmapp.data.Crop
 import pk.farmapp.data.CropEntry
-import pk.farmapp.data.DesiCalendar
 import pk.farmapp.data.FarmViewModel
 import pk.farmapp.data.newId
 import pk.farmapp.data.pkr
@@ -255,7 +254,7 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (existing != null) tr(lang, "edit") else tr(lang, "addCrop")) },
+        title = { FormTitle(if (existing != null) tr(lang, "edit") else tr(lang, "addCrop")) },
         text = {
             LazyColumn {
                 item {
@@ -271,16 +270,16 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
                         Column(Modifier.weight(1f)) { Field(tr(lang, "quantity"), quantity, { quantity = it }) }
                         OutlinedButton(onClick = { launchVoice("quantity") }) { Icon(Icons.Filled.Mic, contentDescription = "Voice", modifier = Modifier.size(20.dp)) }
                     }
-                    Text(tr(lang, "photo"), fontWeight = FontWeight.Bold)
+                    FormSectionLabel(tr(lang, "photo"))
                     Spacer(Modifier.height(4.dp))
                     // Gallery + camera: the photo is copied into private
                     // storage so it stays saved after a restart.
                     PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it })
-                    Spacer(Modifier.height(8.dp))
-                    Text(tr(lang, "partner"), fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    FormSectionLabel(tr(lang, "partner"))
                     Field(tr(lang, "name"), partnerName, { partnerName = it })
                     Field(tr(lang, "phone"), partnerPhone, { partnerPhone = it })
-                    Text(tr(lang, "partnerPct"), fontWeight = FontWeight.Bold)
+                    FormSectionLabel(tr(lang, "partnerPct"))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(0, 25, 50, 75, 100).forEach { pct ->
                             OutlinedButton(
@@ -311,9 +310,9 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
                 vm.upsertCrop(crop)
                 vm.showMessage(tr(lang, "saved"))
                 onDismiss()
-            }) { Text(tr(lang, "save")) }
+            }) { Text(tr(lang, "save"), fontSize = 14.sp) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel")) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
     )
 }
 
@@ -515,7 +514,7 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
     if (showEntry) {
         AlertDialog(
             onDismissRequest = { showEntry = false },
-            title = { Text(if (editEntry != null) tr(lang, "edit") else tr(lang, "add")) },
+            title = { FormTitle(if (editEntry != null) tr(lang, "edit") else tr(lang, "add")) },
             text = {
                 Column {
                     if (entryError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
@@ -541,9 +540,9 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
                     vm.showMessage(tr(lang, "saved"))
                     editEntry = null
                     showEntry = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showEntry = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showEntry = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     if (showEdit) CropFormDialog(vm, lang, live, onDismiss = { showEdit = false })
@@ -599,7 +598,7 @@ private fun DatePickerField(lang: String, label: String, value: String, onChange
                     onChange("%04d-%02d-%02d".format(yy, mm + 1, dd))
                 }, y, m.coerceIn(0, 11), d.coerceIn(1, 31)).show()
             },
-            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
         ) { Text(tr(lang, "pickDate") + ": " + value, fontSize = 14.sp) }
     }
 }
