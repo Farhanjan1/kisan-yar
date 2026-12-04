@@ -3,15 +3,20 @@ package pk.farmapp.ui
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.with
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Error
@@ -36,13 +41,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import pk.farmapp.R
 import pk.farmapp.data.FarmViewModel
 import pk.farmapp.data.tr
 import pk.farmapp.ui.theme.RefError
@@ -77,6 +87,29 @@ fun FarmAppScreen(vm: FarmViewModel) {
     var unlocked by remember { mutableStateOf(false) }
     var fieldsAutoOpen by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // In-app splash (user complaint, build 40): the logo never showed on
+    // open — windowBackground is only a fraction-of-a-second flash. A real
+    // splash screen now shows on every cold start for ~1.8s, then fades to
+    // the normal first screen (PIN or Home). rememberSaveable so a rotation
+    // does not replay it.
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    var splashGone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(1800)
+        showSplash = false
+        delay(400)
+        splashGone = true
+    }
+    if (!splashGone) {
+        AnimatedVisibility(
+            visible = showSplash,
+            enter = fadeIn(animationSpec = tween(300)),
+            exit = fadeOut(animationSpec = tween(400)),
+            label = "splash"
+        ) { SplashScreen() }
+        return
+    }
 
     // Do not decide anything about the lock until the saved state is loaded.
     if (!state.loaded) {
@@ -223,6 +256,28 @@ fun FarmAppScreen(vm: FarmViewModel) {
                 }
             }
         }
+    }
+}
+
+/**
+ * In-app splash screen: full-screen deep green (same as the logo's own
+ * background) with the user's Kisan YAR logo BIG — 80% of the screen
+ * width, aspect kept, never stretched.
+ */
+@Composable
+fun SplashScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0C6138)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(R.drawable.splash_logo),
+            contentDescription = "Kisan Yar",
+            modifier = Modifier.fillMaxWidth(0.8f),
+            contentScale = ContentScale.FillWidth
+        )
     }
 }
 
