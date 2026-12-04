@@ -1,9 +1,15 @@
 package pk.farmapp.ui
 
 import android.Manifest
+import android.app.DatePickerDialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
+import android.location.LocationListener
 import android.location.LocationManager
+import android.net.Uri
+import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -13,6 +19,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,11 +27,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Store
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -38,12 +72,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import pk.farmapp.BuildConfig
 import pk.farmapp.data.FamilyMember
 import pk.farmapp.data.FarmViewModel
 import pk.farmapp.data.LandRecord
@@ -52,20 +88,30 @@ import pk.farmapp.data.Sale
 import pk.farmapp.data.StockItem
 import pk.farmapp.data.TractorEntry
 import pk.farmapp.data.Worker
-import pk.farmapp.data.newId
 import pk.farmapp.data.pkr
 import pk.farmapp.data.todayStr
 import pk.farmapp.data.tr
+import pk.farmapp.ui.theme.RefDivider
+import pk.farmapp.ui.theme.RefError
+import pk.farmapp.ui.theme.RefHeaderGreen
+import pk.farmapp.ui.theme.RefMuted
+import pk.farmapp.ui.theme.RefPeachBg
+import pk.farmapp.ui.theme.RefProfitPillBg
+import pk.farmapp.ui.theme.themePrimary
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 
 @Composable
-fun MoreScreen(vm: FarmViewModel, lang: String, page: MorePage, onNavigate: (MorePage) -> Unit, onBack: () -> Unit, shareText: (String) -> Unit) {
+fun MoreScreen(vm: FarmViewModel, lang: String, page: MorePage, onNavigate: (MorePage) -> Unit, onBack: () -> Unit, shareText: (String) -> Unit, onOpenCrop: (String) -> Unit = {}) {
     when (page) {
         MorePage.MAIN -> MoreMainScreen(vm, lang, onNavigate)
-        MorePage.CALENDAR -> CalendarScreen(vm, lang, onBack)
+        MorePage.CALENDAR -> CalendarScreen(vm, lang, onBack, onOpenCrop)
         MorePage.REMINDERS -> RemindersScreen(vm, lang, onBack)
         MorePage.REPORTS -> ReportsScreen(vm, lang, onBack, shareText)
         MorePage.WORKERS -> WorkersScreen(vm, lang, onBack)
         MorePage.TRACTOR -> TractorScreen(vm, lang, onBack)
+        MorePage.TUBEWELL -> TubewellScreen(vm, lang, shareText)
         MorePage.STOCK -> StockScreen(vm, lang, onBack)
         MorePage.SALES -> SalesScreen(vm, lang, onBack)
         MorePage.LAND -> LandScreen(vm, lang, onBack)
@@ -84,22 +130,28 @@ fun MoreMainScreen(vm: FarmViewModel, lang: String, onNavigate: (MorePage) -> Un
         Spacer(Modifier.height(10.dp))
         LazyColumn(Modifier.weight(1f)) {
             val items = listOf(
-                "📅 " + tr(lang, "calendar") to MorePage.CALENDAR,
-                "🔔 " + tr(lang, "reminders") to MorePage.REMINDERS,
-                "👷 " + tr(lang, "workers") to MorePage.WORKERS,
-                "🚜 " + tr(lang, "tractor") to MorePage.TRACTOR,
-                "📦 " + tr(lang, "stock") to MorePage.STOCK,
-                "🧺 " + tr(lang, "sales") to MorePage.SALES,
-                "🌍 " + tr(lang, "land") to MorePage.LAND,
-                "👨‍👩‍👧 " + tr(lang, "family") to MorePage.FAMILY,
-                "🛒 " + tr(lang, "mandiRate") to MorePage.MANDI,
-                "🩺 " + tr(lang, "fasalDoctor") to MorePage.DOCTOR,
-                "📊 " + tr(lang, "reports") to MorePage.REPORTS,
-                "⚙️ " + tr(lang, "settings") to MorePage.SETTINGS
+                Triple(Icons.Filled.CalendarMonth, tr(lang, "calendar"), MorePage.CALENDAR),
+                Triple(Icons.Filled.Notifications, tr(lang, "reminders"), MorePage.REMINDERS),
+                Triple(Icons.Filled.Person, tr(lang, "workers"), MorePage.WORKERS),
+                Triple(Icons.Filled.Build, tr(lang, "tractor"), MorePage.TRACTOR),
+                Triple(Icons.Filled.WaterDrop, tr(lang, "tubewell"), MorePage.TUBEWELL),
+                Triple(Icons.Filled.Archive, tr(lang, "stock"), MorePage.STOCK),
+                Triple(Icons.Filled.ReceiptLong, tr(lang, "sales"), MorePage.SALES),
+                Triple(Icons.Filled.Map, tr(lang, "land"), MorePage.LAND),
+                Triple(Icons.Filled.Group, tr(lang, "family"), MorePage.FAMILY),
+                Triple(Icons.Filled.Store, tr(lang, "mandiRate"), MorePage.MANDI),
+                Triple(Icons.Filled.LocalHospital, tr(lang, "fasalDoctor"), MorePage.DOCTOR),
+                Triple(Icons.Filled.BarChart, tr(lang, "reports"), MorePage.REPORTS),
+                Triple(Icons.Filled.Settings, tr(lang, "settings"), MorePage.SETTINGS)
             )
-            items(items) { (label, page) ->
+            items(items) { (icon, label, page) ->
                 VipCard(onClick = { onNavigate(page) }) {
-                    Text(label, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }
@@ -108,91 +160,173 @@ fun MoreMainScreen(vm: FarmViewModel, lang: String, onNavigate: (MorePage) -> Un
 
 @Composable
 private fun BackButton(lang: String, onBack: () -> Unit) {
-    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("← " + tr(lang, "cancel")) }
+    OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(lang, "cancel"), fontSize = 14.sp) }
+}
+
+/** Parse a stored "yyyy-MM-dd" date; null when the text is not a valid date. */
+private fun parseDateOrNull(value: String): Calendar? {
+    return try {
+        val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        f.isLenient = false
+        val d = f.parse(value) ?: return null
+        Calendar.getInstance().apply { time = d }
+    } catch (_: Exception) { null }
+}
+
+private fun formatDate(cal: Calendar): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+
+private fun yesterdayStr(): String {
+    val c = Calendar.getInstance()
+    c.add(Calendar.DAY_OF_YEAR, -1)
+    return formatDate(c)
+}
+
+/** Compact date picker button: shows the stored date, opens a DatePickerDialog. */
+@Composable
+private fun DatePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit) {
+    val context = LocalContext.current
+    val cal = parseDateOrNull(value) ?: Calendar.getInstance()
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(2.dp))
+        OutlinedButton(
+            onClick = {
+                DatePickerDialog(
+                    context,
+                    { _, y, m, d ->
+                        onChange(formatDate(Calendar.getInstance().apply { set(y, m, d) }))
+                    },
+                    cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(value.ifBlank { tr(lang, "pickDate") }, fontSize = 14.sp) }
+    }
 }
 
 @Composable
 fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<Worker?>(null) }
     var name by remember { mutableStateOf("") }
     var wage by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(todayStr()) }
     var present by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(w: Worker?) {
+        editTarget = w
+        name = w?.name ?: ""
+        wage = w?.wage?.toString() ?: ""
+        date = w?.date ?: todayStr()
+        present = w?.present ?: true
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "workers"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { name = ""; wage = ""; present = true; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.workers.isEmpty()) item { EmptyText(lang) }
             items(state.workers) { w ->
                 VipCard {
-                    Text("👷 ${w.name}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(w.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     RowLabelValue(if (w.present) tr(lang, "present") else tr(lang, "absent"), pkr(w.wage))
-                    Text(w.date, color = Color.Gray, fontSize = 13.sp)
-                    OutlinedButton(onClick = { deleteId = w.id }) { Text("🗑️ " + tr(lang, "delete")) }
+                    Text(w.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { openForm(w) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
+                        OutlinedButton(onClick = { deleteId = w.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                    }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "workers")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
                     Field(tr(lang, "wage"), wage, { wage = it.filter { c -> c.isDigit() } }, number = true)
+                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr(lang, "present"))
                         Switch(checked = present, onCheckedChange = { present = it })
                     }
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (name.isNotBlank()) vm.upsertWorker(Worker(name = name, wage = wage.toLongOrNull() ?: 0L, present = present))
-                    showAdd = false
+                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
+                    val w = editTarget?.copy(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
+                        ?: Worker(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
+                    vm.upsertWorker(w)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteWorker(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteWorker(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<TractorEntry?>(null) }
     var label by remember { mutableStateOf("") }
     var kind by remember { mutableStateOf("Diesel") }
     var amount by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(todayStr()) }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(t: TractorEntry?) {
+        editTarget = t
+        label = t?.label ?: ""
+        kind = t?.kind ?: "Diesel"
+        amount = t?.amount?.toString() ?: ""
+        date = t?.date ?: todayStr()
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "tractor"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { label = ""; kind = "Diesel"; amount = ""; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.tractor.isEmpty()) item { EmptyText(lang) }
             items(state.tractor) { t ->
                 VipCard {
                     RowLabelValue("${t.kind} — ${t.label}", pkr(t.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(t.date, color = Color.Gray, fontSize = 13.sp)
-                        OutlinedButton(onClick = { deleteId = t.id }) { Text("🗑️") }
+                        Text(t.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Row {
+                            IconButton(onClick = { openForm(t) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                            IconButton(onClick = { deleteId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                        }
                     }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "tractor")) },
             text = {
                 Column {
@@ -203,51 +337,72 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         }
                     }
                     Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     val amt = amount.toLongOrNull() ?: 0L
-                    if (amt > 0) vm.upsertTractor(TractorEntry(label = label.ifBlank { kind }, kind = kind, amount = amt))
-                    showAdd = false
+                    if (amt <= 0) { error = tr(lang, "invalidInput"); return@Button }
+                    val t = editTarget?.copy(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
+                        ?: TractorEntry(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
+                    vm.upsertTractor(t)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteTractor(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteTractor(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<StockItem?>(null) }
     var name by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Beej") }
     var qty by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(s: StockItem?) {
+        editTarget = s
+        name = s?.name ?: ""
+        category = s?.category ?: "Beej"
+        qty = if (s == null) "" else if (s.qty == s.qty.toLong().toDouble()) s.qty.toLong().toString() else s.qty.toString()
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "stock"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { name = ""; category = "Beej"; qty = ""; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.stock.isEmpty()) item { EmptyText(lang) }
             items(state.stock) { s ->
                 VipCard {
-                    Text("📦 ${s.name} — ${s.category}", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("${s.name} — ${s.category}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     RowLabelValue(tr(lang, "qty"), "${s.qty} ${s.unit}")
-                    if (s.qty <= s.lowAt) Text("⚠️ " + tr(lang, "lowStock"), color = Color(0xFFB3261E), fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = { deleteId = s.id }) { Text("🗑️ " + tr(lang, "delete")) }
+                    if (s.qty <= s.lowAt) Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Warning, contentDescription = null, tint = RefError, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(lang, "lowStock"), color = RefError, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { openForm(s) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
+                        OutlinedButton(onClick = { deleteId = s.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                    }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "stock")) },
             text = {
                 Column {
@@ -258,153 +413,216 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         }
                     }
                     Field(tr(lang, "qty"), qty, { qty = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (name.isNotBlank()) vm.upsertStock(StockItem(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0))
-                    showAdd = false
+                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
+                    val item = editTarget?.copy(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
+                        ?: StockItem(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
+                    vm.upsertStock(item)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteStock(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteStock(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<Sale?>(null) }
     var buyer by remember { mutableStateOf("") }
     var crop by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(todayStr()) }
     var udhar by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(s: Sale?) {
+        editTarget = s
+        buyer = s?.buyer ?: ""
+        crop = s?.crop ?: ""
+        amount = s?.amount?.toString() ?: ""
+        date = s?.date ?: todayStr()
+        udhar = s?.udhar ?: false
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "sales"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { buyer = ""; crop = ""; amount = ""; udhar = false; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.sales.isEmpty()) item { EmptyText(lang) }
             items(state.sales) { s ->
                 VipCard {
                     RowLabelValue("${s.buyer} — ${s.crop}", pkr(s.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = Color.Gray, fontSize = 13.sp)
-                        OutlinedButton(onClick = { deleteId = s.id }) { Text("🗑️") }
+                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Row {
+                            IconButton(onClick = { openForm(s) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                            IconButton(onClick = { deleteId = s.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                        }
                     }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "sales")) },
             text = {
                 Column {
                     Field(tr(lang, "buyer"), buyer, { buyer = it })
                     Field(tr(lang, "crops"), crop, { crop = it })
                     Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(tr(lang, "udhar"))
                         Switch(checked = udhar, onCheckedChange = { udhar = it })
                     }
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     val amt = amount.toLongOrNull() ?: 0L
-                    if (amt > 0 && buyer.isNotBlank()) vm.upsertSale(Sale(buyer = buyer, crop = crop, amount = amt, udhar = udhar))
-                    showAdd = false
+                    if (amt <= 0 || buyer.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
+                    val s = editTarget?.copy(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
+                        ?: Sale(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
+                    vm.upsertSale(s)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteSale(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteSale(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<LandRecord?>(null) }
     var name by remember { mutableStateOf("") }
     var acres by remember { mutableStateOf("") }
     var crop by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(l: LandRecord?) {
+        editTarget = l
+        name = l?.name ?: ""
+        acres = if (l == null) "" else if (l.acres == l.acres.toLong().toDouble()) l.acres.toLong().toString() else l.acres.toString()
+        crop = l?.crop ?: ""
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "land"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { name = ""; acres = ""; crop = ""; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.land.isEmpty()) item { EmptyText(lang) }
             items(state.land) { l ->
                 VipCard {
                     RowLabelValue(l.name, "${l.acres} " + tr(lang, "acres"))
-                    Text(l.crop, color = Color.Gray, fontSize = 14.sp)
-                    OutlinedButton(onClick = { deleteId = l.id }) { Text("🗑️ " + tr(lang, "delete")) }
+                    Text(l.crop, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { openForm(l) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
+                        OutlinedButton(onClick = { deleteId = l.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                    }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "land")) },
             text = {
                 Column {
                     Field(tr(lang, "name"), name, { name = it })
                     Field(tr(lang, "acres"), acres, { acres = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
                     Field(tr(lang, "crops"), crop, { crop = it })
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (name.isNotBlank()) vm.upsertLand(LandRecord(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop))
-                    showAdd = false
+                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
+                    val l = editTarget?.copy(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
+                        ?: LandRecord(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
+                    vm.upsertLand(l)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteLand(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteLand(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<FamilyMember?>(null) }
     var name by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("view") }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(f: FamilyMember?) {
+        editTarget = f
+        name = f?.name ?: ""
+        role = f?.role ?: "view"
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "family"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { name = ""; role = "view"; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.family.isEmpty()) item { EmptyText(lang) }
             items(state.family) { f ->
                 VipCard {
                     RowLabelValue(f.name, if (f.role == "write") tr(lang, "canWrite") else tr(lang, "viewOnly"))
-                    OutlinedButton(onClick = { deleteId = f.id }) { Text("🗑️ " + tr(lang, "delete")) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { openForm(f) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
+                        OutlinedButton(onClick = { deleteId = f.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
+                    }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "family")) },
             text = {
                 Column {
@@ -413,69 +631,107 @@ fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         OutlinedButton(onClick = { role = "view" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "viewOnly"), fontSize = 12.sp) }
                         OutlinedButton(onClick = { role = "write" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "canWrite"), fontSize = 12.sp) }
                     }
+                    Spacer(Modifier.height(6.dp))
+                    Text(tr(lang, "rolesNote"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
-                    if (name.isNotBlank()) vm.upsertFamily(FamilyMember(name = name, role = role))
-                    showAdd = false
+                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
+                    val f = editTarget?.copy(name = name, role = role)
+                        ?: FamilyMember(name = name, role = role)
+                    vm.upsertFamily(f)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteFamily(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteFamily(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
 @Composable
 fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
-    var showAdd by remember { mutableStateOf(false) }
+    var showForm by remember { mutableStateOf(false) }
+    var editTarget by remember { mutableStateOf<MandiRate?>(null) }
     var crop by remember { mutableStateOf("") }
     var rate by remember { mutableStateOf("") }
+    var date by remember { mutableStateOf(todayStr()) }
+    var error by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
+
+    fun openForm(m: MandiRate?) {
+        editTarget = m
+        crop = m?.crop ?: ""
+        rate = m?.rate?.toString() ?: ""
+        date = m?.date ?: todayStr()
+        error = ""
+        showForm = true
+    }
+
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "mandiRate"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
-        GreenButton(tr(lang, "add")) { crop = ""; rate = ""; showAdd = true }
+        GreenButton(tr(lang, "add")) { openForm(null) }
+        Spacer(Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = {
+                val yesterdays = state.mandi.filter { it.date == yesterdayStr() }
+                yesterdays.forEach { vm.upsertMandi(MandiRate(crop = it.crop, rate = it.rate, date = todayStr())) }
+                if (yesterdays.isNotEmpty()) vm.showMessage(tr(lang, "saved"))
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(tr(lang, "copyYesterday"), fontSize = 14.sp) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.mandi.isEmpty()) item { EmptyText(lang) }
             items(state.mandi) { m ->
                 VipCard {
                     RowLabelValue(m.crop, pkr(m.rate))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(m.date, color = Color.Gray, fontSize = 13.sp)
-                        OutlinedButton(onClick = { deleteId = m.id }) { Text("🗑️") }
+                        Text(m.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        Row {
+                            IconButton(onClick = { openForm(m) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                            IconButton(onClick = { deleteId = m.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                        }
                     }
                 }
             }
         }
         BackButton(lang, onBack)
     }
-    if (showAdd) {
+    if (showForm) {
         AlertDialog(
-            onDismissRequest = { showAdd = false },
+            onDismissRequest = { showForm = false },
             title = { Text(tr(lang, "mandiRate")) },
             text = {
                 Column {
                     Field(tr(lang, "crops"), crop, { crop = it })
                     Field(tr(lang, "amount"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
+                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
+                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     val r = rate.toLongOrNull() ?: 0L
-                    if (crop.isNotBlank() && r > 0) vm.upsertMandi(MandiRate(crop = crop, rate = r, date = todayStr()))
-                    showAdd = false
+                    if (crop.isBlank() || r <= 0) { error = tr(lang, "invalidInput"); return@Button }
+                    val m = editTarget?.copy(crop = crop, rate = r, date = date)
+                        ?: MandiRate(crop = crop, rate = r, date = date)
+                    vm.upsertMandi(m)
+                    vm.showMessage(tr(lang, "saved"))
+                    showForm = false
                 }) { Text(tr(lang, "save")) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel")) } }
         )
     }
     deleteId?.let { id ->
-        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteMandi(id); deleteId = null }, onDismiss = { deleteId = null })
+        ConfirmDeleteDialog(lang, onConfirm = { vm.deleteMandi(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
     }
 }
 
@@ -483,6 +739,9 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
 fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     val state by vm.state.collectAsState()
     var selected by remember { mutableStateOf<String?>(null) }
+    var photoUri by remember { mutableStateOf("") }
+    var days by remember { mutableStateOf("") }
+    var plants by remember { mutableStateOf("") }
     val advice = mapOf(
         "Pattay peelay" to "Pani kam karein, khad (urea) ki miqdar check karein. Peelay pattay aksar nitrogen ki kami se hote hain.",
         "Keeray" to "Neem ka spray ya manzoor-shuda dawa use karein. Subah ya shaam ko spray karein.",
@@ -492,11 +751,30 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(12.dp)) {
         VipHeader(tr(lang, "fasalDoctor"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
+        Text(tr(lang, "doctorSteps"), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
         LazyColumn(Modifier.weight(1f)) {
+            item {
+                VipCard {
+                    Text(tr(lang, "doctorPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(6.dp))
+                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it })
+                }
+            }
             items(advice.keys.toList()) { s ->
                 VipCard(onClick = { selected = s }) {
-                    Text("🩺 $s", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    if (selected == s) Text("💡 " + tr(lang, "advice") + ": " + advice[s], fontSize = 14.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.LocalHospital, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(s, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    }
+                    if (selected == s) {
+                        Spacer(Modifier.height(8.dp))
+                        Field(tr(lang, "days"), days, { days = it.filter { c -> c.isDigit() } }, number = true)
+                        Field(tr(lang, "quantity"), plants, { plants = it.filter { c -> c.isDigit() } }, number = true)
+                        Spacer(Modifier.height(6.dp))
+                        Text(tr(lang, "advice") + ": " + advice[s], fontSize = 14.sp)
+                    }
                 }
             }
         }
@@ -527,184 +805,100 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
     var locText by remember { mutableStateOf("") }
     var importMsg by remember { mutableStateOf("") }
     var savedMsg by remember { mutableStateOf("") }
-    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ -> }
+    var showRemovePin by remember { mutableStateOf(false) }
+    var showImportConfirm by remember { mutableStateOf(false) }
+    var pendingImportText by remember { mutableStateOf<String?>(null) }
+    var showClearDemo by remember { mutableStateOf(false) }
+
+    // Fresh location (one shot) — called from the permission callback too,
+    // so granting permission saves the location with the same tap.
+    fun fetchFreshLocation() {
+        try {
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) return
+            val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            val provider = if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) LocationManager.GPS_PROVIDER else LocationManager.NETWORK_PROVIDER
+            lm.requestSingleUpdate(provider, object : LocationListener {
+                override fun onLocationChanged(loc: Location) {
+                    vm.updateSettings(s.copy(farmLat = loc.latitude, farmLng = loc.longitude))
+                    vm.refreshLocationData()
+                    locText = tr(lang, "locationSaved")
+                    vm.showMessage(tr(lang, "locationSaved"))
+                }
+                override fun onProviderDisabled(provider: String) {
+                    locText = "Location nahi mili — GPS on karke bahar jayein, phir dobara try karein."
+                }
+            }, Looper.getMainLooper())
+        } catch (_: Exception) { locText = "Location nahi mili." }
+    }
+
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        if (result.values.any { it }) fetchFreshLocation()
+        else locText = "Permission dein, phir dobara dabayein."
+    }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             try {
                 val text = context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: ""
-                importMsg = if (vm.importJson(text)) "✅ Backup wapas aa gaya" else "❌ Backup file theek nahi"
-            } catch (_: Exception) { importMsg = "❌ Backup file theek nahi" }
+                pendingImportText = text
+                showImportConfirm = true
+            } catch (_: Exception) { importMsg = "Backup file theek nahi" }
         }
     }
     val margin = if (state.totalBikri > 0) (state.totalProfit * 100 / state.totalBikri).toInt() else 0
     val expenseRatio = if (state.totalBikri > 0) (state.totalKharcha * 100 / state.totalBikri).toInt() else 0
 
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         RefSubHeader(tr(lang, "settings"), theme = s.theme, onBack = onBack)
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        LazyColumn(Modifier.weight(1f)) {
+            item { Spacer(Modifier.height(8.dp)) }
+            // ---- Profile header, WhatsApp style ----
             item {
-                Spacer(Modifier.height(10.dp))
-                VipCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         PhotoAvatar(
                             s.farmerName.ifBlank { s.farmName },
-                            photoUri = profilePhotoUri, size = 56.dp, fontSize = 20
+                            photoUri = profilePhotoUri, size = 56.dp, fontSize = 18
                         )
                         Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                            Text("${s.farmName} • ${s.village}, Pakistan", color = Color.Gray, fontSize = 13.sp)
+                        Column(Modifier.weight(1f)) {
+                            Text(s.farmerName.ifBlank { tr(lang, "profile") }, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                            Text("${s.farmName} • ${s.village}, Pakistan", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                            if (s.phone.isNotBlank()) Text(s.phone, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                         }
+                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(22.dp))
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Text("📷 " + tr(lang, "myPhoto"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+            }
+            // ---- Account ----
+            item { SettingsSectionHeader(tr(lang, "profile")) }
+            item {
+                SettingsCard {
+                    Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
                     PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it })
                     Spacer(Modifier.height(10.dp))
-                    Text("🌾 " + tr(lang, "farmPhoto"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
                     PhotoPickerRow(lang, farmPhotoUri, onPhotoChanged = { farmPhotoUri = it })
                     Field(tr(lang, "farmerName"), farmerName, { farmerName = it })
                     Field(tr(lang, "farmName"), farmName, { farmName = it })
                     Field(tr(lang, "phone"), phone, { phone = it })
                     Field(tr(lang, "village"), village, { village = it })
-                }
-            }
-            // ---- Language & Currency, screenshot 05 ----
-            item {
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-                ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text("🌐 " + tr(lang, "language"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        Spacer(Modifier.height(10.dp))
-                        val langs = listOf(
-                            "sk" to "Saraiki", "pa" to "Punjabi",
-                            "ur" to "اردو", "ru" to "Roman Urdu"
-                        )
-                        langs.chunked(2).forEach { row ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                row.forEach { (code, label) ->
-                                    val sel = s.language == code
-                                    Card(
-                                        modifier = Modifier.weight(1f).clickable { vm.updateSettings(s.copy(language = code)) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = CardDefaults.cardColors(
-                                            containerColor = if (sel) Color(0xFFE8F5E9) else Color.White
-                                        ),
-                                        border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF0B7A2E)) else androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFCCCCCC)),
-                                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                                    ) {
-                                        Row(
-                                            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            if (code == "ur") {
-                                                Column {
-                                                    Text("اردو", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                                                    Text("Urdu", color = Color.Gray, fontSize = 12.sp)
-                                                }
-                                            } else {
-                                                Text(label, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, fontSize = 16.sp)
-                                            }
-                                            if (sel) GreenCheckCircle()
-                                        }
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Box(
-                            Modifier.fillMaxWidth().height(1.dp)
-                                .background(Color(0xFFDDE8DD))
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Text("💲 " + tr(lang, "currencyAmounts"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        Text("Pakistani Rupees (PKR)", color = Color.Gray, fontSize = 13.sp)
-                        Spacer(Modifier.height(8.dp))
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFDFF3E2)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(tr(lang, "profit"), fontSize = 14.sp, color = Color(0xFF0B7A2E))
-                                Text(pkr(state.totalProfit), fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color(0xFF0B7A2E))
-                                Text("${tr(lang, "thisMonth")} +$margin% ↑", fontSize = 13.sp, color = Color(0xFF0B7A2E))
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Card(
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8C7)),
-                            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                        ) {
-                            Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                Text(tr(lang, "totalExpense"), fontSize = 14.sp, color = Color(0xFF7A4A00))
-                                Text(pkr(state.totalKharcha), fontWeight = FontWeight.Bold, fontSize = 28.sp, color = Color(0xFF5D4037))
-                                Text("${tr(lang, "thisMonth")} -$expenseRatio% ↓", fontSize = 13.sp, color = Color(0xFF7A4A00))
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Text("🎨 " + tr(lang, "themePicker"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                        Text(tr(lang, "chooseTheme"), color = Color.Gray, fontSize = 13.sp)
-                        Spacer(Modifier.height(10.dp))
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            val themes = listOf(
-                                "green" to Color(0xFF0B7A2E),
-                                "light" to Color(0xFF8BC34A),
-                                "teal" to Color(0xFF26A69A),
-                                "darkgreen" to Color(0xFF1B5E20),
-                                "olive" to Color(0xFF33691E)
-                            )
-                            themes.forEach { (code, color) ->
-                                ThemeColorCircle(
-                                    color = color,
-                                    selected = s.theme == code,
-                                    label = if (code == "green") "Green" else "",
-                                    onClick = { vm.updateSettings(s.copy(theme = code)) }
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        GreenButton(tr(lang, "saveChanges")) {
-                            vm.updateSettings(
-                                s.copy(
-                                    farmerName = farmerName, farmName = farmName,
-                                    phone = phone, village = village,
-                                    profilePhotoUri = profilePhotoUri, farmPhotoUri = farmPhotoUri
-                                )
-                            )
-                            savedMsg = "✅ " + tr(lang, "saveChanges")
-                        }
-                        if (savedMsg.isNotEmpty()) {
-                            Text(savedMsg, color = Color(0xFF0B7A2E), fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            "Kisan Yar • v1.2.0",
-                            color = Color.Gray, fontSize = 12.sp,
-                            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
-            item {
-                VipCard {
-                    Text("🎨 " + tr(lang, "theme"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                        Text(tr(lang, "darkMode"), modifier = Modifier.weight(1f))
-                        Switch(checked = s.darkMode, onCheckedChange = { vm.updateSettings(s.copy(darkMode = it)) })
-                    }
-                }
-            }
-            item {
-                VipCard {
-                    Text("🔒 " + tr(lang, "pinLock"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(tr(lang, "pinLock"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Field(tr(lang, "setPin"), pin, { pin = it.filter { c -> c.isDigit() }.take(6) }, number = true)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
@@ -715,55 +909,339 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                                 vm.updateSettings(s.copy(pin = pin))
                                 pin = ""
                             }
-                        }, modifier = Modifier.weight(1f)) { Text(tr(lang, "save")) }
-                        OutlinedButton(onClick = {
-                            try { FarmViewModel.pinPrefs(context).edit().remove("pin").apply() } catch (_: Exception) { }
-                            vm.updateSettings(s.copy(pin = ""))
-                        }, modifier = Modifier.weight(1f)) { Text(tr(lang, "cancel")) }
+                        }, modifier = Modifier.weight(1f)) { Text(tr(lang, "save"), fontSize = 14.sp) }
+                        OutlinedButton(onClick = { showRemovePin = true }, modifier = Modifier.weight(1f)) { Text(tr(lang, "removePin"), fontSize = 14.sp) }
                     }
-                    Text("🔐 PIN EncryptedSharedPreferences (AES-256-GCM) mein save hota hai.", color = Color.Gray, fontSize = 12.sp)
+                    Text("PIN EncryptedSharedPreferences (AES-256-GCM) mein save hota hai.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
+            // ---- Appearance ----
+            item { SettingsSectionHeader(tr(lang, "theme")) }
             item {
-                VipCard {
-                    Text("📍 " + tr(lang, "location"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                SettingsCard {
+                    SettingsRow(
+                        icon = Icons.Filled.DarkMode,
+                        title = tr(lang, "darkMode"),
+                        trailing = {
+                            Switch(
+                                checked = s.darkMode,
+                                onCheckedChange = { vm.updateSettings(s.copy(darkMode = it)) },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = RefHeaderGreen,
+                                    uncheckedThumbColor = Color.White,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            )
+                        }
+                    )
+                    SettingsDivider()
+                    Text(tr(lang, "themePicker"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(vertical = 8.dp))
+                    Text(tr(lang, "chooseTheme"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Spacer(Modifier.height(10.dp))
+                    val themes = listOf(
+                        Triple("green", RefHeaderGreen, "Green"),
+                        Triple("light", themePrimary("light"), ""),
+                        Triple("teal", themePrimary("teal"), ""),
+                        Triple("darkgreen", themePrimary("darkgreen"), ""),
+                        Triple("olive", themePrimary("olive"), ""),
+                        Triple("blue", themePrimary("blue"), tr(lang, "themeBlue")),
+                        Triple("brown", themePrimary("brown"), tr(lang, "themeBrown"))
+                    )
+                    themes.chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            row.forEach { (code, color, label) ->
+                                ThemeColorCircle(
+                                    color = color,
+                                    selected = s.theme == code,
+                                    label = label,
+                                    onClick = { vm.updateSettings(s.copy(theme = code)) }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+            // ---- Language & Currency ----
+            item { SettingsSectionHeader(tr(lang, "language")) }
+            item {
+                SettingsCard {
+                    Text(tr(lang, "language"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(10.dp))
+                    val langs = listOf(
+                        "sk" to "Saraiki", "pa" to "Punjabi",
+                        "ur" to "اردو", "ru" to "Roman Urdu"
+                    )
+                    langs.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            row.forEach { (code, label) ->
+                                val sel = s.language == code
+                                Card(
+                                    modifier = Modifier.weight(1f).clickable { vm.updateSettings(s.copy(language = code)) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (sel) RefProfitPillBg else MaterialTheme.colorScheme.surface
+                                    ),
+                                    border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, RefHeaderGreen) else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        if (code == "ur") {
+                                            Column {
+                                                Text("اردو", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                Text("Urdu", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                                            }
+                                        } else {
+                                            Text(label, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, fontSize = 15.sp)
+                                        }
+                                        if (sel) GreenCheckCircle()
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    SettingsDivider()
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr(lang, "currencyAmounts"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Pakistani Rupees (PKR)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = RefProfitPillBg),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(tr(lang, "profit"), fontSize = 13.sp, color = RefHeaderGreen)
+                            Text(pkr(state.totalProfit), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = RefHeaderGreen)
+                            Text("${tr(lang, "thisMonth")} +$margin% ↑", fontSize = 12.sp, color = RefHeaderGreen)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = RefPeachBg),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                            Text(tr(lang, "totalExpense"), fontSize = 13.sp, color = Color(0xFF7A4A00))
+                            Text(pkr(state.totalKharcha), fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Color(0xFF5D4037))
+                            Text("${tr(lang, "thisMonth")} -$expenseRatio% ↓", fontSize = 12.sp, color = Color(0xFF7A4A00))
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    GreenButton(tr(lang, "saveChanges")) {
+                        vm.updateSettings(
+                            s.copy(
+                                farmerName = farmerName, farmName = farmName,
+                                phone = phone, village = village,
+                                profilePhotoUri = profilePhotoUri, farmPhotoUri = farmPhotoUri
+                            )
+                        )
+                        savedMsg = tr(lang, "saveChanges")
+                    }
+                    if (savedMsg.isNotEmpty()) {
+                        Text(savedMsg, color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                    }
+                }
+            }
+            // ---- Data & Backup ----
+            item { SettingsSectionHeader(tr(lang, "backup")) }
+            item {
+                SettingsCard {
+                    Text(tr(lang, "backup"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(tr(lang, "backupInfo"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { shareText(vm.exportJson()) }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Backup", fontSize = 14.sp)
+                        }
+                        OutlinedButton(onClick = { importLauncher.launch("application/json") }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Restore", fontSize = 14.sp)
+                        }
+                    }
+                    if (importMsg.isNotEmpty()) Text(importMsg, fontSize = 12.sp)
+                    SettingsDivider()
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr(lang, "demoData"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(onClick = { showClearDemo = true }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError)
+                        Spacer(Modifier.width(4.dp))
+                        Text(tr(lang, "clearDemo"), fontSize = 14.sp)
+                    }
+                    SettingsDivider()
+                    Spacer(Modifier.height(10.dp))
+                    Text(tr(lang, "location"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    // Area / village name, shown prominently (reverse-geocoded from saved coordinates).
+                    val area = state.areaName.ifEmpty { s.village }
+                    if (area.isNotEmpty()) Text(
+                        "${tr(lang, "area")}: $area",
+                        fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface
+                    )
                     Text(
                         if (s.farmLat != 0.0) "Lat: ${s.farmLat}, Lng: ${s.farmLng}" else "—",
-                        fontSize = 14.sp
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    if (locText.isNotEmpty()) Text(locText, fontSize = 13.sp, color = Color.Gray)
+                    if (locText.isNotEmpty()) Text(locText, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.height(6.dp))
                     GreenButton(tr(lang, "saveLocation")) {
                         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-                        if (!fine) {
+                        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        if (!fine && !coarse) {
                             permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
                             locText = "Permission dein, phir dobara dabayein."
                         } else {
-                            try {
-                                val lm = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-                                val loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER)
-                                    ?: lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER)
-                                if (loc != null) {
-                                    vm.updateSettings(s.copy(farmLat = loc.latitude, farmLng = loc.longitude))
-                                    locText = "✅ Location save ho gayi."
-                                } else locText = "Location nahi mili — GPS on karke bahar jayein, phir dobara try karein."
-                            } catch (_: Exception) { locText = "Location nahi mili." }
+                            fetchFreshLocation()
+                        }
+                    }
+                    // Open the saved farm location in Google Maps (shows the area/ilaka on the map).
+                    if (s.farmLat != 0.0) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    val uri = Uri.parse("geo:${s.farmLat},${s.farmLng}?q=${s.farmLat},${s.farmLng}(${Uri.encode(s.farmName)})")
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                                } catch (_: Exception) { locText = "Maps app nahi mila." }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Map, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr(lang, "openInMaps"), fontSize = 14.sp)
                         }
                     }
                 }
             }
+            // ---- About ----
+            item { SettingsSectionHeader(tr(lang, "app")) }
             item {
-                VipCard {
-                    Text("💾 " + tr(lang, "backup"), fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text("🔐 Data HTTPS se encrypted server par save hota hai. Sirf aap apna data dekh sakte hain.", color = Color.Gray, fontSize = 12.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { shareText(vm.exportJson()) }, modifier = Modifier.weight(1f)) { Text("📤 Backup") }
-                        OutlinedButton(onClick = { importLauncher.launch("application/json") }, modifier = Modifier.weight(1f)) { Text("📥 Restore") }
-                    }
-                    if (importMsg.isNotEmpty()) Text(importMsg, fontSize = 13.sp)
+                SettingsCard {
+                    Text(
+                        "Kisan Yar • v${BuildConfig.VERSION_NAME}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center
+                    )
                 }
             }
             item { Spacer(Modifier.height(8.dp)) }
             item { BackButton(lang, onBack) }
+            item { Spacer(Modifier.height(16.dp)) }
+        }
+    }
+    if (showRemovePin) {
+        AlertDialog(
+            onDismissRequest = { showRemovePin = false },
+            title = { Text(tr(lang, "removePin")) },
+            confirmButton = {
+                Button(onClick = {
+                    try { FarmViewModel.pinPrefs(context).edit().remove("pin").apply() } catch (_: Exception) { }
+                    vm.updateSettings(s.copy(pin = ""))
+                    showRemovePin = false
+                }) { Text(tr(lang, "delete")) }
+            },
+            dismissButton = { TextButton(onClick = { showRemovePin = false }) { Text(tr(lang, "cancel")) } }
+        )
+    }
+    if (showImportConfirm) {
+        AlertDialog(
+            onDismissRequest = { showImportConfirm = false; pendingImportText = null },
+            title = { Text(tr(lang, "confirmImport")) },
+            confirmButton = {
+                Button(onClick = {
+                    val text = pendingImportText ?: ""
+                    showImportConfirm = false
+                    pendingImportText = null
+                    try {
+                        vm.backupCurrentState()
+                        importMsg = if (vm.importJson(text)) "Backup wapas aa gaya" else "Backup file theek nahi"
+                    } catch (_: Exception) { importMsg = "Backup file theek nahi" }
+                }) { Text(tr(lang, "backup")) }
+            },
+            dismissButton = { TextButton(onClick = { showImportConfirm = false; pendingImportText = null }) { Text(tr(lang, "cancel")) } }
+        )
+    }
+    if (showClearDemo) {
+        ConfirmDeleteDialog(
+            lang,
+            onConfirm = { vm.clearAllData(); vm.showMessage(tr(lang, "deleted")); showClearDemo = false },
+            onDismiss = { showClearDemo = false }
+        )
+    }
+}
+
+/** Small gray section header above a grouped settings card, WhatsApp style. */
+@Composable
+private fun SettingsSectionHeader(title: String) {
+    Text(
+        title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = RefMuted,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 6.dp)
+    )
+}
+
+/** White grouped card for one settings section: 16dp side margins, 12dp radius, soft shadow. */
+@Composable
+private fun SettingsCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { content() }
+    }
+}
+
+/** Hairline divider between settings rows. */
+@Composable
+private fun SettingsDivider() {
+    Box(
+        Modifier.fillMaxWidth().height(1.dp).background(RefDivider)
+    )
+}
+
+/** One settings row: tinted icon circle, 16sp title, optional 13sp subtitle, chevron or trailing control. */
+@Composable
+private fun SettingsRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String = "",
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(RefProfitPillBg),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle.isNotEmpty()) Text(subtitle, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (trailing != null) {
+            trailing()
+        } else if (onClick != null) {
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
         }
     }
 }
