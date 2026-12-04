@@ -351,6 +351,11 @@ data class Settings(
     val language: String = "ur", // ur, pa, sk, ru
     val theme: String = "green", // green, blue, brown
     val darkMode: Boolean = false,
+    // Auto Backup: when on, every save also refreshes the local .bak copy
+    // (used by restore-after-corruption). When off, no backup copy is kept.
+    val autoBackup: Boolean = true,
+    // Wi-Fi Only Sync: respected by Firebase sync once it lands (no sync yet).
+    val wifiOnlySync: Boolean = true,
     val farmLat: Double = 0.0,
     val farmLng: Double = 0.0,
     val pin: String = "",
@@ -362,7 +367,8 @@ data class Settings(
     fun toJson() = JSONObject().apply {
         put("farmerName", farmerName); put("farmName", farmName); put("phone", phone)
         put("village", village); put("language", language); put("theme", theme)
-        put("darkMode", darkMode); put("farmLat", farmLat); put("farmLng", farmLng)
+        put("darkMode", darkMode); put("autoBackup", autoBackup); put("wifiOnlySync", wifiOnlySync)
+        put("farmLat", farmLat); put("farmLng", farmLng)
         put("pin", pin); put("profilePhotoUri", profilePhotoUri); put("farmPhotoUri", farmPhotoUri)
     }
     companion object {
@@ -370,7 +376,8 @@ data class Settings(
             o.optString("farmerName", ""), o.optString("farmName", ""),
             o.optString("phone", ""), o.optString("village", ""),
             o.optString("language", "ur"), o.optString("theme", "green"),
-            o.optBoolean("darkMode", false), o.optDouble("farmLat", 0.0),
+            o.optBoolean("darkMode", false), o.optBoolean("autoBackup", true),
+            o.optBoolean("wifiOnlySync", true), o.optDouble("farmLat", 0.0),
             o.optDouble("farmLng", 0.0), o.optString("pin", ""),
             o.optString("profilePhotoUri", ""), o.optString("farmPhotoUri", "")
         )
