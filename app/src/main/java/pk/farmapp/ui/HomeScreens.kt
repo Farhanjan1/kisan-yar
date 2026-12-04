@@ -75,7 +75,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -714,7 +713,7 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     if (showAdd) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showAdd = false },
-            title = { Text(tr(lang, "addReminder")) },
+            title = { FormTitle(tr(lang, "addReminder")) },
             text = {
                 Column {
                     Field(tr(lang, "title"), title, { title = it })
@@ -732,7 +731,7 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                                 y, m, d
                             ).show()
                         },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) { Text(tr(lang, "pickDate") + ": " + date, fontSize = 14.sp) }
                     OutlinedButton(
                         onClick = {
@@ -745,7 +744,7 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                                 h, m, true
                             ).show()
                         },
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) { Text(tr(lang, "pickTime") + ": " + time, fontSize = 14.sp) }
                 }
             },
@@ -757,9 +756,9 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         saveReminderAndSchedule(r)
                     }
                     showAdd = false
-                }) { Text(tr(lang, "save")) }
+                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
             },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel")) } }
+            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
         )
     }
     deleteId?.let { id ->
