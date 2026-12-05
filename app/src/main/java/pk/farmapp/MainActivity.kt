@@ -1,7 +1,7 @@
 package pk.farmapp
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -19,8 +19,10 @@ import pk.farmapp.ui.theme.FarmAppTheme
  * Home/Dashboard, Sabziyan, Udhar Khata, Tubewell, Calendar, Reminders,
  * Mazdoor, Tractor, Stock, Bikri, Zameen, Family, Mandi, Fasal Doctor,
  * Reports and Settings. VIP green+gold theme, PKR, 4 languages.
+ * FragmentActivity (not ComponentActivity) so BiometricPrompt can run
+ * for the fingerprint unlock on the PIN screen.
  */
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
