@@ -55,7 +55,6 @@ import androidx.compose.material.icons.filled.Thunderstorm
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -65,7 +64,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -781,13 +779,36 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Icon(Icons.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(tr(lang, "cancel"), fontSize = 14.sp) }
     }
     if (showAdd) {
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { FormTitle(tr(lang, "addReminder")) },
-            text = {
-                Column {
-                    Field(tr(lang, "title"), title, { title = it })
-                    // M9: real pickers — stored format stays exactly "yyyy-MM-dd" / "HH:mm".
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "addReminder"),
+            onDismiss = { showAdd = false },
+            onSave = {
+                if (title.isNotBlank()) {
+                    val r = editTarget?.copy(title = title, date = date, time = time, done = done)
+                        ?: Reminder(id = newId(), title = title, date = date, time = time, done = done)
+                    // A reminder saved as done must not get an alert
+                    // scheduled for it (the old toggle cancelled it).
+                    if (r.done) {
+                        ReminderScheduler.cancel(context, r.id)
+                        vm.upsertReminder(r)
+                        vm.showMessage(tr(lang, "reminderSet"))
+                    } else {
+                        saveReminderAndSchedule(r)
+                    }
+                }
+                showAdd = false
+            }
+        ) {
+            Field(tr(lang, "title"), title, { title = it })
+            // M9: real pickers — stored format stays exactly "yyyy-MM-dd" / "HH:mm".
+            // Date + time side by side (design v10).
+            // Date + time side by side (design v10). Each half has its own
+            // small label above a value-only button — the long "pickDate:
+            // value" text wrapped to two lines in the narrow half-columns.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr(lang, "date"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     OutlinedButton(
                         onClick = {
                             val parts = date.split("-")
@@ -802,7 +823,10 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                             ).show()
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                    ) { Text(tr(lang, "pickDate") + ": " + date, fontSize = 14.sp) }
+                    ) { Text(date, fontSize = 14.sp) }
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(tr(lang, "time"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     OutlinedButton(
                         onClick = {
                             val parts = time.split(":")
@@ -815,34 +839,15 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                             ).show()
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-                    ) { Text(tr(lang, "pickTime") + ": " + time, fontSize = 14.sp) }
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr(lang, "done"))
-                        Spacer(Modifier.width(8.dp))
-                        Switch(checked = done, onCheckedChange = { done = it })
-                    }
+                    ) { Text(time, fontSize = 14.sp) }
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (title.isNotBlank()) {
-                        val r = editTarget?.copy(title = title, date = date, time = time, done = done)
-                            ?: Reminder(id = newId(), title = title, date = date, time = time, done = done)
-                        // A reminder saved as done must not get an alert
-                        // scheduled for it (the old toggle cancelled it).
-                        if (r.done) {
-                            ReminderScheduler.cancel(context, r.id)
-                            vm.upsertReminder(r)
-                            vm.showMessage(tr(lang, "reminderSet"))
-                        } else {
-                            saveReminderAndSchedule(r)
-                        }
-                    }
-                    showAdd = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(lang, "done"))
+                Spacer(Modifier.width(8.dp))
+                Switch(checked = done, onCheckedChange = { done = it })
+            }
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = {
