@@ -383,7 +383,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
  * "yyyy-MM-dd", exactly as Models.todayStr() produces.
  */
 @Composable
-private fun DatePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit, compact: Boolean = false) {
+private fun DatePickerField(lang: String, label: String, value: String, compact: Boolean = false, onChange: (String) -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -408,7 +408,7 @@ private fun DatePickerField(lang: String, label: String, value: String, onChange
  * "HH:mm" (24-hour), exactly as Models.nowTimeStr() produces.
  */
 @Composable
-private fun TimePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit, compact: Boolean = false) {
+private fun TimePickerField(lang: String, label: String, value: String, compact: Boolean = false, onChange: (String) -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
