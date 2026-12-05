@@ -2,10 +2,18 @@ package pk.farmapp.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
+import pk.farmapp.R
 
 // VIP theme — colours taken from the user's own reference screenshots:
 // solid deep-green header (ref 01), bright-green dashboard card (ref 04),
@@ -56,6 +64,37 @@ fun headerGreen(theme: String): Color = when (theme) {
     else -> RefHeaderGreen
 }
 
+// ---------------------------------------------------------------------------
+// Typography (v6): Poppins for Latin text. Urdu glyphs fall back to the
+// system font per glyph — no Urdu asset font is bundled. Colours and the
+// rest of the design system are unchanged.
+// ---------------------------------------------------------------------------
+private val PoppinsFamily = FontFamily(
+    Font(R.font.poppins_regular, FontWeight.Normal),
+    Font(R.font.poppins_medium, FontWeight.Medium),
+    Font(R.font.poppins_bold, FontWeight.Bold)
+)
+
+private fun farmTypography(family: FontFamily): Typography {
+    val d = Typography()
+    fun TextStyle.f() = copy(fontFamily = family)
+    return Typography(
+        displayLarge = d.displayLarge.f(), displayMedium = d.displayMedium.f(),
+        displaySmall = d.displaySmall.f(),
+        headlineLarge = d.headlineLarge.f(), headlineMedium = d.headlineMedium.f(),
+        headlineSmall = d.headlineSmall.f(),
+        titleLarge = d.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Bold),
+        titleMedium = d.titleMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium),
+        titleSmall = d.titleSmall.f(),
+        // Unspecified line height: tall scripts (Urdu) and mixed font sizes never clip.
+        bodyLarge = d.bodyLarge.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
+        bodyMedium = d.bodyMedium.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
+        bodySmall = d.bodySmall.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
+        labelLarge = d.labelLarge.copy(fontFamily = family, fontWeight = FontWeight.Medium),
+        labelMedium = d.labelMedium.f(), labelSmall = d.labelSmall.f()
+    )
+}
+
 @Composable
 fun FarmAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -81,8 +120,10 @@ fun FarmAppTheme(
         surface = Color(0xFF1E1E1E),
         onSurface = Color.White
     )
+    val typography = remember { farmTypography(PoppinsFamily) }
     MaterialTheme(
         colorScheme = if (darkTheme) darkColors else lightColors,
+        typography = typography,
         content = content
     )
 }
