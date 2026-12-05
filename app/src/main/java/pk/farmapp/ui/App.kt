@@ -1,6 +1,7 @@
 package pk.farmapp.ui
 
 import android.content.Intent
+import android.app.DownloadManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -35,6 +37,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -109,6 +113,19 @@ fun FarmAppScreen(vm: FarmViewModel) {
         showSplash = false
         delay(400)
         splashGone = true
+    }
+    // In-app auto-update (user request 2026-12-05): once per cold start,
+    // after the state is loaded, check the latest GitHub release. When a
+    // newer build exists, the update dialog appears BY ITSELF on the main
+    // screen — the user taps Update and the new APK downloads, then the
+    // install prompt opens. Offline or up to date: nothing happens.
+    var updateAvailable by remember { mutableStateOf<UpdateCheckResult.Available?>(null) }
+    LaunchedEffect(state.loaded) {
+        if (!state.loaded) return@LaunchedEffect
+        when (val r = UpdateChecker.checkForUpdate()) {
+            is UpdateCheckResult.Available -> updateAvailable = r
+            else -> { }
+        }
     }
     if (!splashGone) {
         AnimatedVisibility(
@@ -280,6 +297,39 @@ fun FarmAppScreen(vm: FarmViewModel) {
                 }
             }
         }
+    }
+
+    // Update dialog (auto-update): shows by itself when a newer build
+    // exists. "Update" downloads the APK (the install prompt opens when
+    // the download finishes, via the receiver in FarmApp); "Baad mein"
+    // dismisses it until the next cold start.
+    updateAvailable?.let { available ->
+        AlertDialog(
+            onDismissRequest = { updateAvailable = null },
+            title = { Text(tr(lang, "appUpdate"), fontSize = 18.sp, fontWeight = FontWeight.Bold) },
+            text = { Text("${tr(lang, "updateAvailable")} — ${available.tag}", fontSize = 14.sp) },
+            confirmButton = {
+                TextButton(onClick = {
+                    updateAvailable = null
+                    // Install the file ONLY when it is the finished
+                    // download of THIS version (same tag + successful
+                    // status) — otherwise an older downloaded APK would
+                    // install instead of the new one.
+                    val pending = UpdateChecker.pendingDownload(context)
+                    val ready = pending != null && pending.tag == available.tag &&
+                        UpdateChecker.downloadedApkFile(context).exists() &&
+                        UpdateChecker.downloadStatus(context, pending.id) == DownloadManager.STATUS_SUCCESSFUL
+                    if (ready) {
+                        UpdateChecker.installDownloadedApk(context)
+                    } else {
+                        UpdateChecker.startDownload(context, available.downloadUrl, available.tag, available.versionCode)
+                    }
+                }) { Text(tr(lang, "updateNow"), fontSize = 14.sp) }
+            },
+            dismissButton = {
+                TextButton(onClick = { updateAvailable = null }) { Text(tr(lang, "later"), fontSize = 14.sp) }
+            }
+        )
     }
     }
 }
