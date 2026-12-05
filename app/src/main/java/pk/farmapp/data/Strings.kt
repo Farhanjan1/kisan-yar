@@ -99,7 +99,10 @@ private val UR = mapOf(
     "wifiSyncNote" to "Firebase سنک آنے پر کام کرے گا",
     "pinSet" to "پن لگا ہوا ہے",
     "pinNotSet" to "پن نہیں لگا",
-    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کریں", "cropFailed" to "کراپ نہیں ہوا"
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کریں", "cropFailed" to "کراپ نہیں ہوا",
+    "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
+    "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
 )
 
 private val PA = mapOf(
@@ -207,7 +210,10 @@ private val PA = mapOf(
     "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
     "pinSet" to "پن لگیا ہویا اے",
     "pinNotSet" to "پن نہیں لگیا",
-    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نہیں ہویا"
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نہیں ہویا",
+    "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
+    "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
 )
 
 private val SK = mapOf(
@@ -315,7 +321,10 @@ private val SK = mapOf(
     "wifiSyncNote" to "Firebase سنک آؤن تے کم کرے گا",
     "pinSet" to "پن لگیا ہویا اے",
     "pinNotSet" to "پن نہیں لگیا",
-    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نئیں تھیا"
+    "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نئیں تھیا",
+    "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
+    "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
 )
 
 private val RU = mapOf(
@@ -411,5 +420,8 @@ private val RU = mapOf(
     "wifiSyncNote" to "Firebase sync aane par kaam karega",
     "pinSet" to "PIN laga hua hai",
     "pinNotSet" to "PIN nahi laga",
-    "cropSize" to "Crop Size", "cropFree" to "Free", "cropPhoto" to "Photo Crop Karein", "cropFailed" to "Crop Nahi Hua"
+    "cropSize" to "Crop Size", "cropFree" to "Free", "cropPhoto" to "Photo Crop Karein", "cropFailed" to "Crop Nahi Hua",
+    "sizeSettings" to "Size Settings", "cropCustomRatio" to "Custom Crop Size", "cropWidth" to "Width", "cropHeight" to "Height",
+    "formTitleSize" to "Form Title Size", "formTextSize" to "Form Text Size", "formFieldHeight" to "Field Height",
+    "splashLogoSize" to "Splash Logo Size", "splashDuration" to "Splash Duration"
 )
