@@ -362,7 +362,21 @@ data class Settings(
     // User's own photos — saved as private file paths (see PhotoPicker.kt).
     // profilePhotoUri = farmer's photo, farmPhotoUri = farm's photo.
     val profilePhotoUri: String = "",
-    val farmPhotoUri: String = ""
+    val farmPhotoUri: String = "",
+    // Manual size controls (Settings > Size Settings, user request build 50):
+    // the user sets these himself; they are saved and applied every time.
+    // Crop: the user's own custom ratio (1..16 each), used by the Custom chip.
+    val cropCustomX: Int = 1,
+    val cropCustomY: Int = 1,
+    // Entry forms: title / text size (sp) and field height (dp). Defaults
+    // stay compact (18/14/48) — nothing oversized unless the user raises it.
+    val formTitleSize: Int = 18,
+    val formTextSize: Int = 14,
+    val formFieldHeightDp: Int = 48,
+    // Splash: logo width as a fraction of screen width, and show time (ms).
+    // Defaults behave exactly as before (big logo ~1.8s).
+    val splashLogoSize: Float = 0.8f,
+    val splashDurationMs: Int = 1800
 ) {
     fun toJson() = JSONObject().apply {
         put("farmerName", farmerName); put("farmName", farmName); put("phone", phone)
@@ -370,6 +384,9 @@ data class Settings(
         put("darkMode", darkMode); put("autoBackup", autoBackup); put("wifiOnlySync", wifiOnlySync)
         put("farmLat", farmLat); put("farmLng", farmLng)
         put("pin", pin); put("profilePhotoUri", profilePhotoUri); put("farmPhotoUri", farmPhotoUri)
+        put("cropCustomX", cropCustomX); put("cropCustomY", cropCustomY)
+        put("formTitleSize", formTitleSize); put("formTextSize", formTextSize); put("formFieldHeightDp", formFieldHeightDp)
+        put("splashLogoSize", splashLogoSize.toDouble()); put("splashDurationMs", splashDurationMs)
     }
     companion object {
         fun fromJson(o: JSONObject) = Settings(
@@ -379,7 +396,16 @@ data class Settings(
             o.optBoolean("darkMode", false), o.optBoolean("autoBackup", true),
             o.optBoolean("wifiOnlySync", true), o.optDouble("farmLat", 0.0),
             o.optDouble("farmLng", 0.0), o.optString("pin", ""),
-            o.optString("profilePhotoUri", ""), o.optString("farmPhotoUri", "")
+            o.optString("profilePhotoUri", ""), o.optString("farmPhotoUri", ""),
+            // Backward-compat: old saved JSON without these keys loads with
+            // the defaults; out-of-range values are clamped to the UI ranges.
+            o.optInt("cropCustomX", 1).coerceIn(1, 16),
+            o.optInt("cropCustomY", 1).coerceIn(1, 16),
+            o.optInt("formTitleSize", 18).coerceIn(14, 24),
+            o.optInt("formTextSize", 14).coerceIn(12, 20),
+            o.optInt("formFieldHeightDp", 48).coerceIn(40, 64),
+            o.optDouble("splashLogoSize", 0.8).toFloat().coerceIn(0.4f, 1.0f),
+            o.optInt("splashDurationMs", 1800).coerceIn(500, 5000)
         )
     }
 }
