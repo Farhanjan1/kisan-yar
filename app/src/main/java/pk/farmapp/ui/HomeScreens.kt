@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -64,6 +63,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,6 +79,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -231,6 +232,9 @@ fun HomeScreen(
 ) {
     val state by vm.state.collectAsState()
     val s = state.settings
+    // Card size + cards per row (Settings): the Home pill lists render in
+    // a grid of s.cardsPerRow cards; the cards read their sizes from cs.
+    val cs = LocalCardSizes.current
     val margin = if (state.totalBikri > 0) (state.totalProfit * 100 / state.totalBikri).toInt() else 0
     Column(
         Modifier
@@ -325,7 +329,7 @@ fun HomeScreen(
                     if (state.crops.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        items(state.crops, key = { it.id }) { c ->
+                        cardGridItems(state.crops, perRow = s.cardsPerRow, key = { it.id }) { c ->
                             RecentCropCard(c, lang) { onOpenCrop(c.id) }
                         }
                         item {
@@ -350,16 +354,26 @@ fun HomeScreen(
                     if (state.udhar.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        items(state.udhar, key = { it.id }) { u ->
+                        cardGridItems(state.udhar, perRow = s.cardsPerRow, key = { it.id }) { u ->
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onOpenUdhar(u.id) },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp).clickable { onOpenUdhar(u.id) },
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(u.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                                    RowLabelValue(u.phone, pkr(u.balance))
+                                if (cs.compact) {
+                                    Column(Modifier.padding(cs.padDp.dp)) {
+                                        Text(u.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        // TEACHER FIX: at 10 per row the
+                                        // balance line cannot fit the ~30dp
+                                        // cell — name only there.
+                                        if (!cs.tiny) Text(pkr(u.balance), color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = cs.bodySp.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                } else {
+                                    Column(Modifier.padding(cs.padDp.dp)) {
+                                        Text(u.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface)
+                                        RowLabelValue(u.phone, pkr(u.balance))
+                                    }
                                 }
                             }
                         }
@@ -375,17 +389,26 @@ fun HomeScreen(
                     if (state.tubewells.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        items(state.tubewells, key = { it.id }) { t ->
+                        cardGridItems(state.tubewells, perRow = s.cardsPerRow, key = { it.id }) { t ->
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
-                                Column(Modifier.padding(12.dp)) {
-                                    Text(t.customer, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                                    RowLabelValue(tr(lang, "totalBill"), pkr(t.bill))
-                                    RowLabelValue("${t.startDate} ${t.startTime} → ${t.endTime}", "%.1f".format(t.hours) + " " + tr(lang, "hours"))
+                                if (cs.compact) {
+                                    Column(Modifier.padding(cs.padDp.dp)) {
+                                        Text(t.customer, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        // TEACHER FIX: at 10 per row the bill
+                                        // line cannot fit the ~30dp cell.
+                                        if (!cs.tiny) Text(pkr(t.bill), color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = cs.bodySp.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                } else {
+                                    Column(Modifier.padding(cs.padDp.dp)) {
+                                        Text(t.customer, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface)
+                                        RowLabelValue(tr(lang, "totalBill"), pkr(t.bill))
+                                        RowLabelValue("${t.startDate} ${t.startTime} → ${t.endTime}", "%.1f".format(t.hours) + " " + tr(lang, "hours"))
+                                    }
                                 }
                             }
                         }
@@ -424,22 +447,33 @@ fun HomeScreen(
                     if (state.crops.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        items(state.crops, key = { it.id }) { c ->
+                        cardGridItems(state.crops, perRow = s.cardsPerRow, key = { it.id }) { c ->
                             val (m, d) = DesiCalendar.desiMonthDay(c.date)
                             Card(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).clickable { onOpenCrop(c.id) },
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp).clickable { onOpenCrop(c.id) },
                                 shape = RoundedCornerShape(14.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                             ) {
-                                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Filled.Check, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        "${c.name} — $d $m (${c.date})",
-                                        fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                if (cs.compact) {
+                                    Column(Modifier.padding(cs.padDp.dp)) {
+                                        Text(
+                                            c.name,
+                                            fontWeight = FontWeight.SemiBold, fontSize = cs.titleSp.sp,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                } else {
+                                    Row(Modifier.padding(cs.padDp.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(Icons.Filled.Check, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            "${c.name} — $d $m (${c.date})",
+                                            fontWeight = FontWeight.SemiBold, fontSize = cs.labelSp.sp,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -469,13 +503,16 @@ fun HomeScreen(
                     Triple(Icons.Filled.WaterDrop, tr(lang, "tubewell"), MorePage.TUBEWELL),
                     Triple(Icons.Filled.Settings, tr(lang, "settings"), MorePage.SETTINGS)
                 )
-                // Non-lazy grid (Minor 5): Column of Rows measures naturally,
-                // no fixed 420.dp height inside the LazyColumn.
+                // TEACHER FIX: was hardcoded chunked(2) — the Home action
+                // grid ignored the user's cards-per-row setting. At 4+ per
+                // row the tiles are icon-only (a label cannot fit a
+                // ~34-68dp tile); the last row is padded so tiles keep
+                // equal width.
                 Column(
                     Modifier.fillMaxWidth().padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    actions.chunked(2).forEach { rowActions ->
+                    actions.chunked(s.cardsPerRow).forEach { rowActions ->
                         Row(
                             Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -486,11 +523,13 @@ fun HomeScreen(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(label, fontSize = 14.sp)
+                                    if (!cs.compact) {
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(label, fontSize = 14.sp)
+                                    }
                                 }
                             }
-                            if (rowActions.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(s.cardsPerRow - rowActions.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -512,33 +551,47 @@ fun HomeScreen(
 /** Recent-activity crop row, screenshot 04: photo thumb, name, date, profit, sold kg, chevron. */
 @Composable
 fun RecentCropCard(crop: Crop, lang: String, onClick: () -> Unit) {
+    // Card size + cards per row (Settings): title/body/thumb/padding follow
+    // the user's setting; at 4+ cards per row only name + profit fit.
+    val cs = LocalCardSizes.current
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            CropPhotoThumb(crop, size = 56.dp)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(crop.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
-                Text("${crop.date} • ${tr(lang, "harvested")}", color = RefMuted, fontSize = 12.sp)
+        if (cs.compact) {
+            Column(Modifier.padding(cs.padDp.dp)) {
+                Text(crop.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     "${tr(lang, "profit")}: ${pkr(crop.profit)} ↑",
-                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp
+                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = cs.bodySp.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                if (crop.soldKg > 0 && crop.ratePerKg > 0) {
-                    Text(
-                        "${tr(lang, "sold")} ${crop.soldKg.toInt()} kg @ ${pkr(crop.ratePerKg)}/kg",
-                        color = RefMuted, fontSize = 12.sp
-                    )
-                }
             }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(24.dp))
+        } else {
+            Row(Modifier.padding(cs.padDp.dp), verticalAlignment = Alignment.CenterVertically) {
+                CropPhotoThumb(crop, size = cs.thumbDp.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(crop.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text("${crop.date} • ${tr(lang, "harvested")}", color = RefMuted, fontSize = cs.bodySp.sp)
+                    Text(
+                        "${tr(lang, "profit")}: ${pkr(crop.profit)} ↑",
+                        color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = cs.accentSp.sp
+                    )
+                    if (crop.soldKg > 0 && crop.ratePerKg > 0) {
+                        Text(
+                            "${tr(lang, "sold")} ${crop.soldKg.toInt()} kg @ ${pkr(crop.ratePerKg)}/kg",
+                            color = RefMuted, fontSize = cs.bodySp.sp
+                        )
+                    }
+                }
+                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(24.dp))
+            }
         }
     }
 }
@@ -623,9 +676,14 @@ fun CalendarScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, onOpenCr
         Text(tr(lang, "planted"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         LazyColumn(Modifier.weight(1f)) {
             if (state.crops.isEmpty()) item { EmptyText(lang) }
-            items(state.crops, key = { it.id }) { c ->
+            cardGridItems(state.crops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
                 val (m, d) = DesiCalendar.desiMonthDay(c.date)
-                VipCard(onClick = { onOpenCrop(c.id) }) {
+                // TEACHER FIX: the icon + long-text Row overflowed dense
+                // cells; DensityCard shows the name only at 4+ per row.
+                DensityCard(
+                    name = "${c.name} — $d $m (${c.date})",
+                    onOpen = { onOpenCrop(c.id) }
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Check, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
@@ -652,6 +710,10 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
     var title by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(todayStr()) }
     var time by remember { mutableStateOf("08:00") }
+    // TEACHER FIX: the edit dialog needs its own done state — at 4+ cards
+    // per row the card's done-toggle button is gone (dense layout), so
+    // marking done must be possible from the dialog instead.
+    var done by remember { mutableStateOf(false) }
     var deleteId by remember { mutableStateOf<String?>(null) }
     // M5: reminder saved while the permission dialog is up — schedule it once the result arrives.
     var pendingReminder by remember { mutableStateOf<Reminder?>(null) }
@@ -679,16 +741,24 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         VipHeader(tr(lang, "reminders"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
         GreenButton(tr(lang, "addReminder")) {
-            title = ""; date = todayStr(); time = "08:00"; editTarget = null; showAdd = true
+            title = ""; date = todayStr(); time = "08:00"; done = false; editTarget = null; showAdd = true
         }
         LazyColumn(Modifier.weight(1f)) {
             if (state.reminders.isEmpty()) item { EmptyText(lang) }
-            items(state.reminders.sortedBy { it.date + it.time }, key = { it.id }) { r ->
-                VipCard {
+            cardGridItems(state.reminders.sortedBy { it.date + it.time }, perRow = state.settings.cardsPerRow, key = { it.id }) { r ->
+                // TEACHER FIX: 3 full OutlinedButtons overflowed dense
+                // cells. Tap = edit; the edit dialog now has the done
+                // switch, so marking done stays reachable at every density.
+                DensityCard(
+                    name = r.title,
+                    keyLine = "${r.date} ${r.time}",
+                    onOpen = { editTarget = r; title = r.title; date = r.date; time = r.time; done = r.done; showAdd = true },
+                    onDelete = { deleteId = r.id }
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (r.done) Icons.Filled.Check else Icons.Filled.Notifications, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(r.title, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(r.title, fontWeight = FontWeight.Bold, fontSize = LocalCardSizes.current.titleSp.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                     RowLabelValue(r.date, r.time)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -746,14 +816,27 @@ fun RemindersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
                     ) { Text(tr(lang, "pickTime") + ": " + time, fontSize = 14.sp) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(lang, "done"))
+                        Spacer(Modifier.width(8.dp))
+                        Switch(checked = done, onCheckedChange = { done = it })
+                    }
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     if (title.isNotBlank()) {
-                        val r = editTarget?.copy(title = title, date = date, time = time)
-                            ?: Reminder(id = newId(), title = title, date = date, time = time)
-                        saveReminderAndSchedule(r)
+                        val r = editTarget?.copy(title = title, date = date, time = time, done = done)
+                            ?: Reminder(id = newId(), title = title, date = date, time = time, done = done)
+                        // A reminder saved as done must not get an alert
+                        // scheduled for it (the old toggle cancelled it).
+                        if (r.done) {
+                            ReminderScheduler.cancel(context, r.id)
+                            vm.upsertReminder(r)
+                            vm.showMessage(tr(lang, "reminderSet"))
+                        } else {
+                            saveReminderAndSchedule(r)
+                        }
                     }
                     showAdd = false
                 }) { Text(tr(lang, "save"), fontSize = 14.sp) }
@@ -930,8 +1013,13 @@ fun ReportsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText
         Text(tr(lang, "crops"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         LazyColumn(Modifier.weight(1f)) {
             if (filteredCrops.isEmpty()) item { EmptyText(lang) }
-            items(filteredCrops, key = { it.id }) { c ->
-                VipCard {
+            cardGridItems(filteredCrops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
+                // TEACHER FIX: 3 RowLabelValues overflowed dense cells
+                // (no weights/ellipsis); DensityCard keeps name + profit.
+                DensityCard(
+                    name = c.name,
+                    keyLine = "${tr(lang, "profit")}: ${pkr(c.profit)}"
+                ) {
                     RowLabelValue(c.name, pkr(c.profit))
                     RowLabelValue(tr(lang, "kharcha"), pkr(c.kharcha))
                     RowLabelValue(tr(lang, "bikri"), pkr(c.bikri))
