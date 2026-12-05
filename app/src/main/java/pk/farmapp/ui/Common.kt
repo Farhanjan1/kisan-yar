@@ -17,12 +17,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MoreVert
@@ -54,6 +58,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -487,15 +492,18 @@ fun VipCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(Modifier.padding(14.dp)) { content() }
+        Column(Modifier.padding(LocalCardSizes.current.padDp.dp)) { content() }
     }
 }
 
 @Composable
 fun RowLabelValue(label: String, value: String) {
+    // Card-size aware: the label/value rows inside list cards (VipCard and
+    // the Home pill cards) grow/shrink with the user's card-size setting.
+    val fs = LocalCardSizes.current.labelSp
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 14.sp)
-        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = fs.sp)
+        Text(value, fontWeight = FontWeight.SemiBold, fontSize = fs.sp, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -549,6 +557,165 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, number: Bool
 data class FormSizes(val titleSp: Int = 18, val textSp: Int = 14, val fieldHeightDp: Int = 48)
 
 val LocalFormSizes = compositionLocalOf { FormSizes() }
+
+/**
+ * Card display sizes (Settings > Size Settings, user correction build 71):
+ * card size (small / normal / large) + cards per row (2/3/4/5/10), applied
+ * to EVERY card/list screen — Sabziyan, Udhar Khata and all others.
+ * Provided at the app root from saved settings via LocalCardSizes,
+ * same pattern as LocalFormSizes. Read it in any shared card composable
+ * (VipCard, RecentCropCard, crop list card); screens read the same values
+ * from state.settings directly for the grid column count.
+ */
+data class CardSizes(val size: String = "normal", val perRow: Int = 2) {
+    /** Only the user-chosen values are valid; anything else falls back to 2. */
+    val perRowSafe: Int get() = if (perRow in listOf(1, 2, 3, 4, 5, 10)) perRow else 2
+    /** Title font size inside list cards (sp). */
+    val titleSp: Int get() = when (size) { "small" -> 14; "large" -> 18; else -> 16 }
+    /** Subtitle / body font size inside list cards (sp). */
+    val bodySp: Int get() = when (size) { "small" -> 11; "large" -> 13; else -> 12 }
+    /** Label/value row font size inside cards (sp) — normal keeps the approved 14sp. */
+    val labelSp: Int get() = when (size) { "small" -> 12; "large" -> 16; else -> 14 }
+    /** Profit / accent line font size inside crop cards (sp). */
+    val accentSp: Int get() = when (size) { "small" -> 13; "large" -> 16; else -> 14 }
+    /** Inner padding of VipCard and list cards (dp). TEACHER FIX: the padding
+     *  must shrink with density — at 10 cards per row a cell is only ~34dp
+     *  wide, so the old fixed 10-18dp padding left ~6dp of content and every
+     *  card rendered as an empty sliver. Dense grids use 2-8dp instead. */
+    val padDp: Int get() = when {
+        perRowSafe >= 10 -> 2
+        perRowSafe >= 5 -> 4
+        perRowSafe >= 4 -> 8
+        size == "small" -> 10
+        size == "large" -> 18
+        else -> 14
+    }
+    /** Ultra-dense grid (10 per row): cards are name-only chips. */
+    val tiny: Boolean get() = perRowSafe >= 10
+    /** Photo thumbnail size in crop cards (dp). */
+    val thumbDp: Int get() = when (size) { "small" -> 40; "large" -> 72; else -> 56 }
+    /** Horizontal margin of a full-width list card (dp). In a multi-card
+     *  row the row itself carries the outer margin, so cards use less. */
+    val cardSideDp: Int get() = when {
+        perRowSafe <= 1 -> 16
+        perRowSafe <= 3 -> 8
+        else -> 2
+    }
+    /** Dense grid: at 4+ cards per row a card shows name + key line only
+     *  (no thumbnail / action buttons — they cannot fit in a narrow cell).
+     *  Edit/Delete stay available from the detail screen. */
+    val compact: Boolean get() = perRowSafe >= 4
+}
+
+val LocalCardSizes = compositionLocalOf { CardSizes() }
+
+/**
+ * Renders a list of cards inside a LazyColumn in rows of [perRow] cards
+ * (1/2/3/4/5/10, from Settings). Each card keeps its own content; the row
+ * gives every card an equal share of the width. The last row is padded
+ * with spacers so its cards keep the same width as a full row.
+ * Use this instead of LazyListScope.items for EVERY card/list screen.
+ */
+fun <T> LazyListScope.cardGridItems(
+    list: List<T>,
+    perRow: Int,
+    key: ((T) -> Any)? = null,
+    content: @Composable (T) -> Unit
+) {
+    val n = if (perRow in listOf(1, 2, 3, 4, 5, 10)) perRow else 2
+    if (n <= 1) {
+        if (key != null) items(list, key = key) { item -> content(item) }
+        else items(list) { item -> content(item) }
+        return
+    }
+    val rows = list.chunked(n)
+    if (key != null) {
+        items(rows, key = { row -> key(row.first()) }) { row -> CardGridRow(row, n, content) }
+    } else {
+        items(rows) { row -> CardGridRow(row, n, content) }
+    }
+}
+
+/** One row of a card grid: equal-width cells with a small gap between them. */
+@Composable
+private fun <T> CardGridRow(row: List<T>, perRow: Int, content: @Composable (T) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (perRow >= 5) 4.dp else 8.dp)
+    ) {
+        row.forEach { item ->
+            Box(Modifier.weight(1f)) { content(item) }
+        }
+        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+    }
+}
+
+/**
+ * TEACHER FIX: a true 24dp icon button for dense grids. Material3 IconButton
+ * forces a 48dp minimum touch target, so two of them can never fit in a
+ * 4-5-per-row cell — that is why the Student's VipCard lists overflowed.
+ * A plain clickable Box really is 24dp. Used only at 4+ cards per row;
+ * at 2-3 per row the full-size buttons stay.
+ */
+@Composable
+fun CompactIconButton(icon: ImageVector, tint: Color, onClick: () -> Unit) {
+    Box(
+        Modifier.size(24.dp).clip(CircleShape).clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = tint)
+    }
+}
+
+/**
+ * TEACHER FIX: one density-aware wrapper for EVERY VipCard list.
+ * The Student only added compact branches to the crop list and the Home
+ * pills; the Udhar / Tubewell / Workers / Tractor / Stock / Sales / Land /
+ * Family / Mandi / Reminders / Reports / Calendar / Doctor lists kept their
+ * full layout (text buttons, RowLabelValues, 48dp icon buttons) at every
+ * density, so at 4-5-10 cards per row their buttons drew outside the card.
+ * DensityCard fixes all of them in one place:
+ *  - 2-3 per row: the original full content (buttons, all lines) unchanged.
+ *  - 4-5 per row: name + ONE key line; tap opens/edits the item; only a
+ *    small 24dp delete icon (plus the edit icon when onEdit is given).
+ *  - 10 per row: name only + a small delete icon; tap opens/edits.
+ * Edit/Delete stay reachable at every density — nothing is hidden without
+ * an entry point (tap opens the item, delete icon stays on the card).
+ */
+@Composable
+fun DensityCard(
+    name: String,
+    keyLine: String? = null,
+    onOpen: (() -> Unit)? = null,
+    onEdit: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+    fullContent: @Composable () -> Unit
+) {
+    val cs = LocalCardSizes.current
+    VipCard(onClick = onOpen) {
+        if (cs.tiny) {
+            Text(name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (onDelete != null) {
+                Spacer(Modifier.height(2.dp))
+                CompactIconButton(Icons.Filled.Delete, RefError) { onDelete() }
+            }
+        } else if (cs.compact) {
+            Text(name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (keyLine != null) {
+                Text(keyLine, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = cs.bodySp.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (onEdit != null || onDelete != null) {
+                Spacer(Modifier.height(4.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (onEdit != null) CompactIconButton(Icons.Filled.Edit, RefHeaderGreen) { onEdit() }
+                    if (onDelete != null) CompactIconButton(Icons.Filled.Delete, RefError) { onDelete() }
+                }
+            }
+        } else {
+            fullContent()
+        }
+    }
+}
 
 /** Shared compact premium form style: dialog title — size from the user's saved settings. */
 @Composable
