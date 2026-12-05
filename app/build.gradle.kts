@@ -89,6 +89,8 @@ dependencies {
     implementation("com.github.CanHub:Android-Image-Cropper:4.3.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+    // Fingerprint / face unlock on the PIN screen (v6 BiometricHelper).
+    implementation("androidx.biometric:biometric:1.1.0")
     // Firebase (added with real google-services.json):
     // implementation(platform("com.google.firebase:firebase-bom:33.1.2"))
     // implementation("com.google.firebase:firebase-auth-ktx")
