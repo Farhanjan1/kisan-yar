@@ -376,7 +376,13 @@ data class Settings(
     // Splash: logo width as a fraction of screen width, and show time (ms).
     // Defaults behave exactly as before (big logo ~1.8s).
     val splashLogoSize: Float = 0.8f,
-    val splashDurationMs: Int = 1800
+    val splashDurationMs: Int = 1800,
+    // Card size + cards per row (Settings > Size Settings, user correction
+    // build 71): applies to EVERY card/list screen — Sabziyan, Udhar Khata
+    // and all others. cardSize: "small" / "normal" / "large".
+    // cardsPerRow: how many cards show in one row: 1 / 2 / 3 / 4 / 5 / 10.
+    val cardSize: String = "normal",
+    val cardsPerRow: Int = 2
 ) {
     fun toJson() = JSONObject().apply {
         put("farmerName", farmerName); put("farmName", farmName); put("phone", phone)
@@ -387,6 +393,7 @@ data class Settings(
         put("cropCustomX", cropCustomX); put("cropCustomY", cropCustomY)
         put("formTitleSize", formTitleSize); put("formTextSize", formTextSize); put("formFieldHeightDp", formFieldHeightDp)
         put("splashLogoSize", splashLogoSize.toDouble()); put("splashDurationMs", splashDurationMs)
+        put("cardSize", cardSize); put("cardsPerRow", cardsPerRow)
     }
     companion object {
         fun fromJson(o: JSONObject) = Settings(
@@ -405,7 +412,13 @@ data class Settings(
             o.optInt("formTextSize", 14).coerceIn(12, 20),
             o.optInt("formFieldHeightDp", 48).coerceIn(40, 64),
             o.optDouble("splashLogoSize", 0.8).toFloat().coerceIn(0.4f, 1.0f),
-            o.optInt("splashDurationMs", 1800).coerceIn(500, 5000)
+            o.optInt("splashDurationMs", 1800).coerceIn(500, 5000),
+            // cardSize: unknown saved value falls back to "normal".
+            // cardsPerRow: only 1/2/3/4/5/10 are valid; anything else → 2.
+            // TEACHER FIX: 1 added — the old single-column full-width view
+            // was the app's look before this round and must stay reachable.
+            o.optString("cardSize", "normal").takeIf { it in listOf("small", "normal", "large") } ?: "normal",
+            o.optInt("cardsPerRow", 2).let { v -> if (v in listOf(1, 2, 3, 4, 5, 10)) v else 2 }
         )
     }
 }
