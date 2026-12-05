@@ -16,21 +16,28 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -91,6 +98,8 @@ fun FarmAppScreen(vm: FarmViewModel) {
     }
     var unlocked by remember { mutableStateOf(false) }
     var fieldsAutoOpen by remember { mutableStateOf(false) }
+    // Quick entry bottom sheet (v6): FAB on Home / Fields tabs opens it.
+    var showQuick by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     // In-app splash (user complaint, build 40): the logo never showed on
@@ -161,6 +170,14 @@ fun FarmAppScreen(vm: FarmViewModel) {
         return
     }
 
+    // Welcome screen (v6): first-run setup only. Existing users have
+    // onboarded=true (migration default in Settings.fromJson), so they
+    // never see this; a fresh install has onboarded=false (seedAppState).
+    if (!state.settings.onboarded) {
+        WelcomeScreen(vm)
+        return
+    }
+
     // M1: system Back walks back through detail / page / tab instead of
     // exiting the app. Disabled on the home tab with nothing open, so the
     // system exits the app normally from there.
@@ -208,6 +225,9 @@ fun FarmAppScreen(vm: FarmViewModel) {
     val closeMore: () -> Unit = { morePage = null }
     val goHomePill: (HomePill) -> Unit = { p -> pill = p; tab = Tab.HOME; morePage = null }
 
+    // Quick entry bottom sheet (v6): opened by the FAB below.
+    if (showQuick) QuickEntrySheet(vm, lang) { showQuick = false }
+
     // Manual form sizes (Settings > Size Settings): every entry dialog reads
     // them from LocalFormSizes, so the user's saved sizes apply everywhere.
     // Card size + cards per row (same section): every card/list screen reads
@@ -225,6 +245,18 @@ fun FarmAppScreen(vm: FarmViewModel) {
     ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            // Quick entry (v6): only on Home / Fields with nothing open.
+            if (morePage == null && selectedCropId == null && selectedUdharId == null &&
+                (tab == Tab.HOME || tab == Tab.FIELDS)
+            ) {
+                FloatingActionButton(
+                    onClick = { showQuick = true },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) { Icon(Icons.Filled.Add, contentDescription = "+") }
+            }
+        },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
                 val items = listOf(
@@ -380,6 +412,23 @@ fun PinScreen(lang: String, onUnlock: () -> Unit, vm: FarmViewModel) {
         if (error) Icon(Icons.Filled.Error, contentDescription = null, tint = RefError, modifier = Modifier.padding(8.dp))
         GreenButton(tr(lang, "unlock")) {
             if (pin.isNotEmpty() && pin == expected) onUnlock() else error = true
+        }
+        // Fingerprint unlock (v6 BiometricHelper): optional — the PIN above
+        // still works when biometrics are unavailable or fail.
+        if (BiometricHelper.available(context)) {
+            Spacer(Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = {
+                    BiometricHelper.findActivity(context)?.let { activity ->
+                        BiometricHelper.prompt(activity, tr(lang, "fingerprint"), tr(lang, "cancel")) { onUnlock() }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Fingerprint, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(tr(lang, "fingerprint"), fontSize = 14.sp)
+            }
         }
     }
 }

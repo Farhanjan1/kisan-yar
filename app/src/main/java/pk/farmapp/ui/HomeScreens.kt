@@ -1018,6 +1018,8 @@ fun ReportsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText
         Text(tr(lang, "crops"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         LazyColumn(Modifier.weight(1f)) {
             if (filteredCrops.isEmpty()) item { EmptyText(lang) }
+            // Charts (v6): monthly trend, expense donut, per-crop profit bars.
+            item { FarmChartsSection(state, lang); Spacer(Modifier.height(8.dp)) }
             cardGridItems(filteredCrops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
                 // TEACHER FIX: 3 RowLabelValues overflowed dense cells
                 // (no weights/ellipsis); DensityCard keeps name + profit.
