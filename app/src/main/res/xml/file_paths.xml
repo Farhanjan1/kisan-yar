@@ -2,4 +2,6 @@
 <paths>
     <external-files-path name="crop_photos" path="Pictures/" />
     <cache-path name="cache" path="." />
+    <!-- Auto-update: the APK downloaded by DownloadManager into Downloads/ -->
+    <external-path name="downloads" path="Download/" />
 </paths>
