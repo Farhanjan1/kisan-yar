@@ -338,6 +338,34 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
         if (s.farmLat != old.farmLat || s.farmLng != old.farmLng) refreshLocationData()
     }
 
+    /** Welcome screen (v6): first-run setup — save the farmer's name/farm and never show it again. */
+    fun completeOnboarding(name: String, farm: String) {
+        val st = _state.value.settings
+        updateSettings(st.copy(farmerName = name.ifBlank { "Kisan" }, farmName = farm, onboarded = true))
+    }
+
+    /** Welcome screen (v6): let the farmer look around with sample data first. */
+    fun loadDemo(name: String, farm: String) {
+        val seed = seedAppState()
+        val st = _state.value.settings
+        _state.value = seed.copy(
+            settings = st.copy(
+                onboarded = true,
+                farmerName = name.ifBlank { seed.settings.farmerName },
+                farmName = farm.ifBlank { seed.settings.farmName }
+            ),
+            loaded = true
+        )
+        // TEACHER FIX: v6's loadDemo ended with ReminderScheduler.rescheduleAll,
+        // which this project's scheduler API does not have — the Student dropped
+        // the line and the 2 seeded demo reminders (today 08:00 / 17:00) were
+        // never scheduled, so they would show in the list but never fire.
+        // Schedule them with the local API instead (schedule() silently
+        // skips reminders whose time is already past).
+        _state.value.reminders.filter { !it.done }.forEach { ReminderScheduler.schedule(getApplication<Application>(), it) }
+        save()
+    }
+
     /** Re-fetch live weather + area name (e.g. right after the user saves a new farm location). */
     fun refreshLocationData() { fetchWeather(); fetchAreaName() }
 

@@ -205,7 +205,9 @@ fun seedAppState(): AppState {
         settings = Settings(
             farmerName = "Muhammad Ali", farmName = "Ali Farm",
             village = "Kasur, Punjab", phone = "+92 300 1234567",
-            language = "ur", theme = "green"
+            language = "ur", theme = "green",
+            // Fresh install only: the welcome screen shows until setup is done.
+            onboarded = false
         ),
         loaded = true
     )
@@ -382,7 +384,12 @@ data class Settings(
     // and all others. cardSize: "small" / "normal" / "large".
     // cardsPerRow: how many cards show in one row: 1 / 2 / 3 / 4 / 5 / 10.
     val cardSize: String = "normal",
-    val cardsPerRow: Int = 2
+    val cardsPerRow: Int = 2,
+    // Onboarding (v6 welcome screen): true once the farmer finished the
+    // first-run setup. Default TRUE so existing users (whose saved JSON has
+    // no such key) never see the welcome screen; seedAppState() sets it
+    // FALSE so only a truly fresh install sees it.
+    val onboarded: Boolean = true
 ) {
     fun toJson() = JSONObject().apply {
         put("farmerName", farmerName); put("farmName", farmName); put("phone", phone)
@@ -394,6 +401,7 @@ data class Settings(
         put("formTitleSize", formTitleSize); put("formTextSize", formTextSize); put("formFieldHeightDp", formFieldHeightDp)
         put("splashLogoSize", splashLogoSize.toDouble()); put("splashDurationMs", splashDurationMs)
         put("cardSize", cardSize); put("cardsPerRow", cardsPerRow)
+        put("onboarded", onboarded)
     }
     companion object {
         fun fromJson(o: JSONObject) = Settings(
@@ -418,7 +426,10 @@ data class Settings(
             // TEACHER FIX: 1 added — the old single-column full-width view
             // was the app's look before this round and must stay reachable.
             o.optString("cardSize", "normal").takeIf { it in listOf("small", "normal", "large") } ?: "normal",
-            o.optInt("cardsPerRow", 2).let { v -> if (v in listOf(1, 2, 3, 4, 5, 10)) v else 2 }
+            o.optInt("cardsPerRow", 2).let { v -> if (v in listOf(1, 2, 3, 4, 5, 10)) v else 2 },
+            // Migration: JSON saved before onboarding existed has no key —
+            // those users already set the app up, so default TRUE.
+            o.optBoolean("onboarded", true)
         )
     }
 }
