@@ -102,7 +102,12 @@ private val UR = mapOf(
     "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کریں", "cropFailed" to "کراپ نہیں ہوا",
     "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
     "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
-    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ",
+    "appUpdate" to "ایپ اپڈیٹ", "checkForUpdate" to "اپڈیٹ چیک کریں", "checkingUpdate" to "چیک ہو رہا ہے...",
+    "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
+    "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
+    "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
+    "later" to "بعد میں"
 )
 
 private val PA = mapOf(
@@ -213,7 +218,12 @@ private val PA = mapOf(
     "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نہیں ہویا",
     "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
     "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
-    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ",
+    "appUpdate" to "ایپ اپڈیٹ", "checkForUpdate" to "اپڈیٹ چیک کریں", "checkingUpdate" to "چیک ہو رہا ہے...",
+    "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
+    "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
+    "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
+    "later" to "بعد میں"
 )
 
 private val SK = mapOf(
@@ -324,7 +334,12 @@ private val SK = mapOf(
     "cropSize" to "کراپ سائز", "cropFree" to "فری", "cropPhoto" to "فوٹو کراپ کرو", "cropFailed" to "کراپ نئیں تھیا",
     "sizeSettings" to "سائز سیٹنگ", "cropCustomRatio" to "اپنی کراپ سائز", "cropWidth" to "چوڑائی", "cropHeight" to "اونچائی",
     "formTitleSize" to "فارم سرخی سائز", "formTextSize" to "فارم لکھائی سائز", "formFieldHeight" to "فیلڈ اونچائی",
-    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ"
+    "splashLogoSize" to "سپلیش لوگو سائز", "splashDuration" to "سپلیش دورانیہ",
+    "appUpdate" to "ایپ اپڈیٹ", "checkForUpdate" to "اپڈیٹ چیک کریں", "checkingUpdate" to "چیک ہو رہا ہے...",
+    "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
+    "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
+    "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
+    "later" to "بعد میں"
 )
 
 private val RU = mapOf(
@@ -423,5 +438,10 @@ private val RU = mapOf(
     "cropSize" to "Crop Size", "cropFree" to "Free", "cropPhoto" to "Photo Crop Karein", "cropFailed" to "Crop Nahi Hua",
     "sizeSettings" to "Size Settings", "cropCustomRatio" to "Custom Crop Size", "cropWidth" to "Width", "cropHeight" to "Height",
     "formTitleSize" to "Form Title Size", "formTextSize" to "Form Text Size", "formFieldHeight" to "Field Height",
-    "splashLogoSize" to "Splash Logo Size", "splashDuration" to "Splash Duration"
+    "splashLogoSize" to "Splash Logo Size", "splashDuration" to "Splash Duration",
+    "appUpdate" to "App Update", "checkForUpdate" to "Check for Update", "checkingUpdate" to "Checking...",
+    "updateAvailable" to "New version available", "appUpToDate" to "Your version is up to date",
+    "updateCheckFailed" to "Check failed — try again", "updateNow" to "Update Now", "downloadingUpdate" to "Downloading...",
+    "allowInstallUnknown" to "Allow 'Install unknown apps' first, then tap Update again",
+    "later" to "Later"
 )
