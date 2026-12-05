@@ -109,7 +109,7 @@ fun QuickEntrySheet(vm: FarmViewModel, lang: String, onDismiss: () -> Unit) {
                     }
                 }
             }
-            GreenButton(tr(lang, "save"), {
+            GreenButton(tr(lang, "save"), onClick = {
                 val a = amount.toLongOrNull() ?: 0L
                 if (a > 0L && cropId.isNotEmpty()) {
                     val key = kinds.first { it.first == kind }.second

@@ -74,7 +74,7 @@ fun WelcomeScreen(vm: FarmViewModel) {
         Field(w(lang, "name"), name, { name = it })
         Field(w(lang, "farm"), farm, { farm = it })
         Spacer(Modifier.height(8.dp))
-        GreenButton(w(lang, "start"), { vm.completeOnboarding(name.trim(), farm.trim()) })
+        GreenButton(w(lang, "start"), onClick = { vm.completeOnboarding(name.trim(), farm.trim()) })
         TextButton(onClick = { vm.loadDemo(name.trim(), farm.trim()) }, modifier = Modifier.fillMaxWidth()) {
             Text(w(lang, "demo"))
         }
