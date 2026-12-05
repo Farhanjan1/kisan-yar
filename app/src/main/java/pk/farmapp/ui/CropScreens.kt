@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -59,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
@@ -178,32 +178,49 @@ fun CropListScreen(
         LazyColumn(Modifier.weight(1f)) {
             val list = filteredCrops
             if (list.isEmpty()) item { EmptyText(lang) }
-            items(list) { c ->
+            cardGridItems(list, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
+                // Card size + cards per row (Settings): title/body/thumb/
+                // padding follow the user's setting; at 4+ per row only
+                // name + profit fit — Edit/Delete stay on the detail screen.
+                val cs = LocalCardSizes.current
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp)
                         .clickable { onOpen(c.id) },
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CropPhotoThumb(c, size = 56.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(c.name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = RefDarkText)
-                            Text(
-                                "${tr(lang, "harvested")}: ${c.date}" + if (c.quantity.isNotBlank()) " • ${c.quantity}" else "",
-                                color = RefMuted, fontSize = 12.sp
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            ProfitPill(c.profit, c.profitPct, lang)
-                            Spacer(Modifier.height(6.dp))
-                            // Small icon-only actions, WhatsApp style — never big pills.
-                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                IconButton(onClick = { editTarget = c; showAdd = true }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
-                                IconButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                    if (cs.compact) {
+                        Column(Modifier.padding(cs.padDp.dp)) {
+                            Text(c.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = RefDarkText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            // TEACHER FIX: the ProfitPill is ~90dp wide at
+                            // fixed 14sp — it drew outside the ~30dp cell at
+                            // 10 per row. Name only there; tap opens detail.
+                            if (!cs.tiny) {
+                                Spacer(Modifier.height(4.dp))
+                                ProfitPill(c.profit, c.profitPct, lang)
+                            }
+                        }
+                    } else {
+                        Row(Modifier.padding(cs.padDp.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CropPhotoThumb(c, size = cs.thumbDp.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(c.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = RefDarkText)
+                                Text(
+                                    "${tr(lang, "harvested")}: ${c.date}" + if (c.quantity.isNotBlank()) " • ${c.quantity}" else "",
+                                    color = RefMuted, fontSize = cs.bodySp.sp
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                ProfitPill(c.profit, c.profitPct, lang)
+                                Spacer(Modifier.height(6.dp))
+                                // Small icon-only actions, WhatsApp style — never big pills.
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    IconButton(onClick = { editTarget = c; showAdd = true }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
+                                    IconButton(onClick = { deleteId = c.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
+                                }
                             }
                         }
                     }
@@ -491,13 +508,22 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
             if (live.entries.isEmpty()) {
                 item { EmptyText(lang) }
             } else {
-                items(live.entries) { e ->
+                cardGridItems(live.entries, perRow = state.settings.cardsPerRow, key = { it.id }) { e ->
                     val kindLabel = when (e.kind) {
                         "KHAD" -> tr(lang, "khad"); "PANI" -> tr(lang, "pani")
                         "BIKRI" -> tr(lang, "bikri"); "SPRAY" -> tr(lang, "spray")
                         else -> tr(lang, "kharcha")
                     }
-                    VipCard {
+                    // TEACHER FIX: this card also had no compact branch —
+                    // RowLabelValue + 2×48dp icon buttons overflowed dense
+                    // cells. (Note: the old VipCard wrapper is dropped here
+                    // because DensityCard already renders the VipCard.)
+                    DensityCard(
+                        name = "$kindLabel — ${e.label}",
+                        keyLine = pkr(e.amount),
+                        onOpen = { editEntry = e; kind = e.kind; label = e.label; amount = e.amount.toString(); entryDate = e.date; entryError = false; showEntry = true },
+                        onDelete = { deleteEntryId = e.id }
+                    ) {
                         RowLabelValue("$kindLabel — ${e.label}", pkr(e.amount))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(e.date, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp)
