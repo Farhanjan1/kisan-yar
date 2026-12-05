@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,6 +35,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.ArrowBack
@@ -55,6 +57,7 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
@@ -67,6 +70,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -79,10 +84,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,6 +98,7 @@ import androidx.core.content.ContextCompat
 import pk.farmapp.BuildConfig
 import pk.farmapp.data.FamilyMember
 import pk.farmapp.data.FarmViewModel
+import kotlin.math.roundToInt
 import pk.farmapp.data.LandRecord
 import pk.farmapp.data.MandiRate
 import pk.farmapp.data.Sale
@@ -765,7 +774,7 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                 VipCard {
                     Text(tr(lang, "doctorPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(6.dp))
-                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it })
+                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it }, customX = state.settings.cropCustomX, customY = state.settings.cropCustomY)
                 }
             }
             items(advice.keys.toList()) { s ->
@@ -985,6 +994,121 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                                 }
                             )
                         }
+                    )
+                }
+            }
+            // ---- Size Settings (manual controls, user request build 50) ----
+            // The user sets crop / form / splash sizes himself; every change
+            // saves immediately via updateSettings and applies on next use.
+            item { SettingsSectionHeader(tr(lang, "sizeSettings")) }
+            item {
+                SettingsCard {
+                    // Custom crop ratio: two small number inputs (width x height,
+                    // each 1..16). Invalid input keeps the last good saved value.
+                    var customXText by remember(s.cropCustomX) { mutableStateOf(s.cropCustomX.toString()) }
+                    var customYText by remember(s.cropCustomY) { mutableStateOf(s.cropCustomY.toString()) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(lang, "cropCustomRatio"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Text(tr(lang, "cropWidth"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(4.dp))
+                        OutlinedTextField(
+                            value = customXText,
+                            onValueChange = { t ->
+                                customXText = t.filter { it.isDigit() }.take(2)
+                                val v = customXText.toIntOrNull()
+                                if (v != null && v in 1..16) vm.updateSettings(s.copy(cropCustomX = v))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = TextStyle(fontSize = 14.sp, textAlign = TextAlign.Center),
+                            // Teacher fix: invalid typed text (0, 17+, empty)
+                            // used to linger in the field forever. On focus
+                            // loss it reverts to the last saved value.
+                            modifier = Modifier.width(56.dp).height(44.dp)
+                                .onFocusChanged { focus ->
+                                    if (!focus.isFocused) {
+                                        val v = customXText.toIntOrNull()
+                                        if (v == null || v !in 1..16) customXText = s.cropCustomX.toString()
+                                    }
+                                },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        Text("×", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 4.dp))
+                        Text(tr(lang, "cropHeight"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(4.dp))
+                        OutlinedTextField(
+                            value = customYText,
+                            onValueChange = { t ->
+                                customYText = t.filter { it.isDigit() }.take(2)
+                                val v = customYText.toIntOrNull()
+                                if (v != null && v in 1..16) vm.updateSettings(s.copy(cropCustomY = v))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            textStyle = TextStyle(fontSize = 14.sp, textAlign = TextAlign.Center),
+                            // Teacher fix: same revert-on-blur as the width
+                            // field — invalid text never stays visible.
+                            modifier = Modifier.width(56.dp).height(44.dp)
+                                .onFocusChanged { focus ->
+                                    if (!focus.isFocused) {
+                                        val v = customYText.toIntOrNull()
+                                        if (v == null || v !in 1..16) customYText = s.cropCustomY.toString()
+                                    }
+                                },
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                    SettingsDivider()
+                    SizeStepperRow(
+                        title = tr(lang, "formTitleSize"),
+                        valueText = "${s.formTitleSize}sp",
+                        onMinus = { if (s.formTitleSize > 14) vm.updateSettings(s.copy(formTitleSize = s.formTitleSize - 1)) },
+                        onPlus = { if (s.formTitleSize < 24) vm.updateSettings(s.copy(formTitleSize = s.formTitleSize + 1)) },
+                        minusEnabled = s.formTitleSize > 14,
+                        plusEnabled = s.formTitleSize < 24
+                    )
+                    SettingsDivider()
+                    SizeStepperRow(
+                        title = tr(lang, "formTextSize"),
+                        valueText = "${s.formTextSize}sp",
+                        onMinus = { if (s.formTextSize > 12) vm.updateSettings(s.copy(formTextSize = s.formTextSize - 1)) },
+                        onPlus = { if (s.formTextSize < 20) vm.updateSettings(s.copy(formTextSize = s.formTextSize + 1)) },
+                        minusEnabled = s.formTextSize > 12,
+                        plusEnabled = s.formTextSize < 20
+                    )
+                    SettingsDivider()
+                    SizeStepperRow(
+                        title = tr(lang, "formFieldHeight"),
+                        valueText = "${s.formFieldHeightDp}dp",
+                        onMinus = { if (s.formFieldHeightDp > 40) vm.updateSettings(s.copy(formFieldHeightDp = (s.formFieldHeightDp - 2).coerceAtLeast(40))) },
+                        onPlus = { if (s.formFieldHeightDp < 64) vm.updateSettings(s.copy(formFieldHeightDp = (s.formFieldHeightDp + 2).coerceAtMost(64))) },
+                        minusEnabled = s.formFieldHeightDp > 40,
+                        plusEnabled = s.formFieldHeightDp < 64
+                    )
+                    SettingsDivider()
+                    // Splash logo size: slider 40%..100% of screen width (5% steps).
+                    // Drags update locally; the value saves when the drag ends.
+                    var logoSize by remember(s.splashLogoSize) { mutableStateOf(s.splashLogoSize) }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr(lang, "splashLogoSize"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Text("${(logoSize * 100).toInt()}%", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    }
+                    Slider(
+                        value = logoSize,
+                        onValueChange = { logoSize = (it / 0.05f).roundToInt() * 0.05f },
+                        onValueChangeFinished = { vm.updateSettings(s.copy(splashLogoSize = logoSize)) },
+                        valueRange = 0.4f..1.0f,
+                        steps = 11,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    SettingsDivider()
+                    SizeStepperRow(
+                        title = tr(lang, "splashDuration"),
+                        valueText = "%.1fs".format(s.splashDurationMs / 1000f),
+                        onMinus = { if (s.splashDurationMs > 500) vm.updateSettings(s.copy(splashDurationMs = (s.splashDurationMs - 100).coerceAtLeast(500))) },
+                        onPlus = { if (s.splashDurationMs < 5000) vm.updateSettings(s.copy(splashDurationMs = (s.splashDurationMs + 100).coerceAtMost(5000))) },
+                        minusEnabled = s.splashDurationMs > 500,
+                        plusEnabled = s.splashDurationMs < 5000
                     )
                 }
             }
@@ -1233,11 +1357,11 @@ private fun ProfileEditScreen(vm: FarmViewModel, lang: String, onBack: () -> Uni
                 SettingsCard {
                     Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it }, defaultSquare = true)
+                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it }, defaultSquare = true, customX = s.cropCustomX, customY = s.cropCustomY)
                     Spacer(Modifier.height(10.dp))
                     Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, farmPhotoUri, onPhotoChanged = { farmPhotoUri = it })
+                    PhotoPickerRow(lang, farmPhotoUri, onPhotoChanged = { farmPhotoUri = it }, customX = s.cropCustomX, customY = s.cropCustomY)
                     Field(tr(lang, "farmerName"), farmerName, { farmerName = it })
                     Field(tr(lang, "farmName"), farmName, { farmName = it })
                     Field(tr(lang, "phone"), phone, { phone = it })
@@ -1291,6 +1415,28 @@ private fun SettingsDivider() {
     Box(
         Modifier.fillMaxWidth().height(1.dp).background(RefDivider)
     )
+}
+
+/** Compact − value + stepper row for the Size Settings section (14sp title/value, small 32dp buttons). */
+@Composable
+private fun SizeStepperRow(
+    title: String,
+    valueText: String,
+    onMinus: () -> Unit,
+    onPlus: () -> Unit,
+    minusEnabled: Boolean = true,
+    plusEnabled: Boolean = true
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        IconButton(onClick = onMinus, enabled = minusEnabled, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.Remove, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+        Text(valueText, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, modifier = Modifier.width(56.dp))
+        IconButton(onClick = onPlus, enabled = plusEnabled, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+        }
+    }
 }
 
 /** One settings row: tinted icon circle, 16sp title, optional 12sp subtitle, chevron or trailing control. */
