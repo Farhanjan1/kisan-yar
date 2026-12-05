@@ -29,11 +29,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -95,6 +95,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -164,13 +165,27 @@ fun MoreMainScreen(vm: FarmViewModel, lang: String, onNavigate: (MorePage) -> Un
                 Triple(Icons.Filled.BarChart, tr(lang, "reports"), MorePage.REPORTS),
                 Triple(Icons.Filled.Settings, tr(lang, "settings"), MorePage.SETTINGS)
             )
-            items(items) { (icon, label, page) ->
+            cardGridItems(items, perRow = state.settings.cardsPerRow, key = { it.third }) { (icon, label, page) ->
+                // TEACHER FIX: at 4+ per row the icon + spacer + label +
+                // chevron Row (52dp fixed) overflowed the narrow cell.
+                val cs = LocalCardSizes.current
                 VipCard(onClick = { onNavigate(page) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(12.dp))
-                        Text(label, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
+                    if (cs.tiny) {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                        }
+                    } else if (cs.compact) {
+                        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(icon, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Text(label, fontWeight = FontWeight.SemiBold, fontSize = LocalCardSizes.current.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
@@ -253,11 +268,17 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.workers.isEmpty()) item { EmptyText(lang) }
-            items(state.workers) { w ->
-                VipCard {
-                    Text(w.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            cardGridItems(state.workers, perRow = state.settings.cardsPerRow, key = { it.id }) { w ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = w.name,
+                    keyLine = (if (w.present) tr(lang, "present") else tr(lang, "absent")) + " • " + pkr(w.wage),
+                    onOpen = { openForm(w) },
+                    onDelete = { deleteId = w.id }
+                ) {
+                    Text(w.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp)
                     RowLabelValue(if (w.present) tr(lang, "present") else tr(lang, "absent"), pkr(w.wage))
-                    Text(w.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    Text(w.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = cs.bodySp.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openForm(w) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
                         OutlinedButton(onClick = { deleteId = w.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
@@ -329,11 +350,17 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.tractor.isEmpty()) item { EmptyText(lang) }
-            items(state.tractor) { t ->
-                VipCard {
+            cardGridItems(state.tractor, perRow = state.settings.cardsPerRow, key = { it.id }) { t ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = "${t.kind} — ${t.label}",
+                    keyLine = pkr(t.amount),
+                    onOpen = { openForm(t) },
+                    onDelete = { deleteId = t.id }
+                ) {
                     RowLabelValue("${t.kind} — ${t.label}", pkr(t.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(t.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text(t.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = cs.bodySp.sp)
                         Row {
                             IconButton(onClick = { openForm(t) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -406,9 +433,15 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.stock.isEmpty()) item { EmptyText(lang) }
-            items(state.stock) { s ->
-                VipCard {
-                    Text("${s.name} — ${s.category}", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            cardGridItems(state.stock, perRow = state.settings.cardsPerRow, key = { it.id }) { s ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = "${s.name} — ${s.category}",
+                    keyLine = "${s.qty} ${s.unit}",
+                    onOpen = { openForm(s) },
+                    onDelete = { deleteId = s.id }
+                ) {
+                    Text("${s.name} — ${s.category}", fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp)
                     RowLabelValue(tr(lang, "qty"), "${s.qty} ${s.unit}")
                     if (s.qty <= s.lowAt) Row(verticalAlignment = Alignment.CenterVertically) { Icon(Icons.Filled.Warning, contentDescription = null, tint = RefError, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(4.dp)); Text(tr(lang, "lowStock"), color = RefError, fontWeight = FontWeight.Bold, fontSize = 14.sp) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -484,11 +517,17 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.sales.isEmpty()) item { EmptyText(lang) }
-            items(state.sales) { s ->
-                VipCard {
+            cardGridItems(state.sales, perRow = state.settings.cardsPerRow, key = { it.id }) { s ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = "${s.buyer} — ${s.crop}",
+                    keyLine = pkr(s.amount),
+                    onOpen = { openForm(s) },
+                    onDelete = { deleteId = s.id }
+                ) {
                     RowLabelValue("${s.buyer} — ${s.crop}", pkr(s.amount))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text(s.date + if (s.udhar) " • " + tr(lang, "udhar") else "", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = cs.bodySp.sp)
                         Row {
                             IconButton(onClick = { openForm(s) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = s.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -561,10 +600,16 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.land.isEmpty()) item { EmptyText(lang) }
-            items(state.land) { l ->
-                VipCard {
+            cardGridItems(state.land, perRow = state.settings.cardsPerRow, key = { it.id }) { l ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = l.name,
+                    keyLine = "${l.acres} " + tr(lang, "acres"),
+                    onOpen = { openForm(l) },
+                    onDelete = { deleteId = l.id }
+                ) {
                     RowLabelValue(l.name, "${l.acres} " + tr(lang, "acres"))
-                    Text(l.crop, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+                    Text(l.crop, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = cs.labelSp.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openForm(l) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
                         OutlinedButton(onClick = { deleteId = l.id }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefError); Spacer(Modifier.width(4.dp)); Text(tr(lang, "delete"), fontSize = 14.sp) }
@@ -628,8 +673,13 @@ fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         GreenButton(tr(lang, "add")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.family.isEmpty()) item { EmptyText(lang) }
-            items(state.family) { f ->
-                VipCard {
+            cardGridItems(state.family, perRow = state.settings.cardsPerRow, key = { it.id }) { f ->
+                DensityCard(
+                    name = f.name,
+                    keyLine = if (f.role == "write") tr(lang, "canWrite") else tr(lang, "viewOnly"),
+                    onOpen = { openForm(f) },
+                    onDelete = { deleteId = f.id }
+                ) {
                     RowLabelValue(f.name, if (f.role == "write") tr(lang, "canWrite") else tr(lang, "viewOnly"))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { openForm(f) }, modifier = Modifier.weight(1f)) { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(16.dp), tint = RefHeaderGreen); Spacer(Modifier.width(4.dp)); Text(tr(lang, "edit"), fontSize = 14.sp) }
@@ -709,11 +759,17 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         ) { Text(tr(lang, "copyYesterday"), fontSize = 14.sp) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.mandi.isEmpty()) item { EmptyText(lang) }
-            items(state.mandi) { m ->
-                VipCard {
+            cardGridItems(state.mandi, perRow = state.settings.cardsPerRow, key = { it.id }) { m ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = m.crop,
+                    keyLine = pkr(m.rate),
+                    onOpen = { openForm(m) },
+                    onDelete = { deleteId = m.id }
+                ) {
                     RowLabelValue(m.crop, pkr(m.rate))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(m.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                        Text(m.date, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = cs.bodySp.sp)
                         Row {
                             IconButton(onClick = { openForm(m) }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteId = m.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -781,19 +837,32 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it }, customX = state.settings.cropCustomX, customY = state.settings.cropCustomY)
                 }
             }
-            items(advice.keys.toList()) { s ->
+            cardGridItems(advice.keys.toList(), perRow = state.settings.cardsPerRow, key = { it }) { s ->
+                val cs = LocalCardSizes.current
+                // TEACHER FIX: icon + label Row overflowed dense cells; at
+                // 4+ per row the days/plants Fields are unusable in a narrow
+                // cell, so only the advice text expands there (the advice
+                // itself is static per symptom, the Fields are just inputs).
                 VipCard(onClick = { selected = s }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.LocalHospital, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(s, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
-                    if (selected == s) {
-                        Spacer(Modifier.height(8.dp))
-                        Field(tr(lang, "days"), days, { days = it.filter { c -> c.isDigit() } }, number = true)
-                        Field(tr(lang, "quantity"), plants, { plants = it.filter { c -> c.isDigit() } }, number = true)
-                        Spacer(Modifier.height(6.dp))
-                        Text(tr(lang, "advice") + ": " + advice[s], fontSize = 14.sp)
+                    if (cs.compact) {
+                        Text(s, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (selected == s) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(tr(lang, "advice") + ": " + advice[s], fontSize = cs.bodySp.sp)
+                        }
+                    } else {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.LocalHospital, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(s, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp)
+                        }
+                        if (selected == s) {
+                            Spacer(Modifier.height(8.dp))
+                            Field(tr(lang, "days"), days, { days = it.filter { c -> c.isDigit() } }, number = true)
+                            Field(tr(lang, "quantity"), plants, { plants = it.filter { c -> c.isDigit() } }, number = true)
+                            Spacer(Modifier.height(6.dp))
+                            Text(tr(lang, "advice") + ": " + advice[s], fontSize = cs.labelSp.sp)
+                        }
                     }
                 }
             }
@@ -804,19 +873,13 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
 
 
 /**
- * Settings / Profile — the Language & Currency section is laid out exactly
- * like the user's reference screenshot 05: 2×2 language pills (Saraiki
- * selected), PKR Profit/Expense cards, 5 theme colour circles, a big
- * green Save Changes button and the "Kisan Yar • v1.2.0" footer.
- */
-@Composable
-/**
  * Settings / Profile — compact, WhatsApp-style list matching the approved
  * v3 mockup: small header, small profile card (tap to edit), grouped rows
  * with icons and switches, honest backup copy, danger zone, version footer.
  * The profile edit form lives on its own page (ProfileEditScreen) so this
  * screen stays dense and compact. Nothing above 18sp.
  */
+@Composable
 fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText: (String) -> Unit) {
     val state by vm.state.collectAsState()
     val s = state.settings
@@ -1117,6 +1180,52 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         onPlus = { if (s.splashDurationMs < 5000) vm.updateSettings(s.copy(splashDurationMs = (s.splashDurationMs + 100).coerceAtMost(5000))) },
                         minusEnabled = s.splashDurationMs > 500,
                         plusEnabled = s.splashDurationMs < 5000
+                    )
+                    SettingsDivider()
+                    // Card size (ALL screens, user correction build 71):
+                    // 3 small chips — Chhota / Normal / Bara. The chosen
+                    // chip is green; saves immediately, applies everywhere.
+                    Text(tr(lang, "cardSize"), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Spacer(Modifier.height(6.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            "small" to tr(lang, "cardSmall"),
+                            "normal" to tr(lang, "cardNormal"),
+                            "large" to tr(lang, "cardLarge")
+                        ).forEach { (value, label) ->
+                            OutlinedButton(
+                                onClick = { vm.updateSettings(s.copy(cardSize = value)) },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = if (s.cardSize == value) RefHeaderGreen else Color.Transparent,
+                                    contentColor = if (s.cardSize == value) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            ) {
+                                Text(
+                                    label, fontSize = 14.sp,
+                                    fontWeight = if (s.cardSize == value) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                        }
+                    }
+                    SettingsDivider()
+                    // Cards per row (ALL screens, user correction build 71):
+                    // TEACHER FIX: cycles 1 → 2 → 3 → 4 → 5 → 10 → 1. The
+                    // 1-per-row option restores the old full-width list view.
+                    // Saves immediately; every card/list screen re-renders.
+                    SizeStepperRow(
+                        title = tr(lang, "cardsPerRow"),
+                        valueText = "${s.cardsPerRow}",
+                        onMinus = {
+                            val opts = listOf(1, 2, 3, 4, 5, 10)
+                            val i = opts.indexOf(s.cardsPerRow).takeIf { it >= 0 } ?: 1
+                            vm.updateSettings(s.copy(cardsPerRow = opts[(i - 1 + opts.size) % opts.size]))
+                        },
+                        onPlus = {
+                            val opts = listOf(1, 2, 3, 4, 5, 10)
+                            val i = opts.indexOf(s.cardsPerRow).takeIf { it >= 0 } ?: 1
+                            vm.updateSettings(s.copy(cardsPerRow = opts[(i + 1) % opts.size]))
+                        }
                     )
                 }
             }
