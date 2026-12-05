@@ -83,19 +83,25 @@ import java.util.UUID
  * cropped image is saved. Cancelling the crop keeps the old photo.
  */
 
-/** Crop size choices offered before picking a photo. */
+/** Crop size choices offered before picking a photo. CUSTOM uses the user's
+ *  own saved ratio (Settings > Size Settings, cropCustomX : cropCustomY). */
 private enum class CropRatio(val x: Int, val y: Int) {
     SQUARE(1, 1),
     R43(4, 3),
     R169(16, 9),
-    FREE(0, 0)
+    FREE(0, 0),
+    CUSTOM(0, 0)
 }
 
-private fun CropRatio.label(lang: String): String = when (this) {
+private fun CropRatio.label(lang: String, customX: Int = 1, customY: Int = 1): String = when (this) {
     CropRatio.SQUARE -> "1:1"
     CropRatio.R43 -> "4:3"
     CropRatio.R169 -> "16:9"
     CropRatio.FREE -> tr(lang, "cropFree")
+    // Custom chip shows the saved ratio with a star, e.g. "★ 3:2" — the
+    // star keeps it distinct from the Square chip even when the saved
+    // ratio is 1:1 (both would otherwise read "1:1").
+    CropRatio.CUSTOM -> "★ $customX:$customY"
 }
 
 /** Downscale a bitmap so its longest side is at most [maxSide] px (no-op if already smaller). */
@@ -161,6 +167,8 @@ fun deleteSavedPhoto(path: String) {
  * [onPhotoChanged] receives the new saved path (or "" when removed).
  * [defaultSquare] — true for the profile photo (square avatar), false for
  * sabzi / farm photos (free crop by default; the user can still pick a ratio).
+ * [customX]/[customY] — the user's saved custom ratio (Settings > Size
+ * Settings), used when the Custom chip is selected.
  *
  * Flow: Gallery/Camera pick -> crop screen (chosen ratio, drag to adjust)
  * -> cropped image saved into filesDir/photos/. Cancelling the crop keeps
@@ -172,6 +180,8 @@ fun PhotoPickerRow(
     photoUri: String,
     onPhotoChanged: (String) -> Unit,
     defaultSquare: Boolean = false,
+    customX: Int = 1,
+    customY: Int = 1,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -229,8 +239,9 @@ fun PhotoPickerRow(
             guidelines = CropImageView.Guidelines.ON
             fixAspectRatio = cropRatio != CropRatio.FREE
             if (cropRatio != CropRatio.FREE) {
-                aspectRatioX = cropRatio.x
-                aspectRatioY = cropRatio.y
+                // Custom chip: the user's own saved ratio from Settings.
+                aspectRatioX = if (cropRatio == CropRatio.CUSTOM) customX else cropRatio.x
+                aspectRatioY = if (cropRatio == CropRatio.CUSTOM) customY else cropRatio.y
             }
             outputCompressFormat = Bitmap.CompressFormat.JPEG
             outputCompressQuality = 90
@@ -279,7 +290,7 @@ fun PhotoPickerRow(
                         containerColor = RefHeaderGreen,
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) else ButtonDefaults.outlinedButtonColors()
-                ) { Text(ratio.label(lang), fontSize = 12.sp) }
+                ) { Text(ratio.label(lang, customX, customY), fontSize = 12.sp) }
             }
         }
         Spacer(Modifier.height(8.dp))
