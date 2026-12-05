@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kisan Yar mark: two leaves on a stem over a gold furrow. Kept inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M54,82 C54,72 54,62 54,50"
+        android:strokeWidth="4"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,64 C40,64 30,54 30,40 C44,40 54,48 54,64 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,52 C54,36 62,24 78,22 C80,38 70,50 54,52 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M30,86 Q54,74 78,86"
+        android:strokeWidth="5"
+        android:strokeColor="#C9A227"
+        android:strokeLineCap="round" />
+</vector>
