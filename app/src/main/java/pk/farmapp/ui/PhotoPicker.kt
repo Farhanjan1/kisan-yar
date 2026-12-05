@@ -167,12 +167,16 @@ fun deleteSavedPhoto(path: String) {
  * [onPhotoChanged] receives the new saved path (or "" when removed).
  * [defaultSquare] — true for the profile photo (square avatar), false for
  * sabzi / farm photos (free crop by default; the user can still pick a ratio).
+ * [hidePreview] — true on the compact profile screen, which shows a small
+ * circular avatar above the picker instead of the 140dp photo preview.
  * [customX]/[customY] — the user's saved custom ratio (Settings > Size
  * Settings), used when the Custom chip is selected.
  *
  * Flow: Gallery/Camera pick -> crop screen (chosen ratio, drag to adjust)
  * -> cropped image saved into filesDir/photos/. Cancelling the crop keeps
- * the old photo and saves nothing.
+ * the old photo and saves nothing. With FREE (the default for profile
+ * photos since design v10) the cropper opens unconstrained, so the user
+ * can crop the photo exactly as they like.
  */
 @Composable
 fun PhotoPickerRow(
@@ -182,6 +186,7 @@ fun PhotoPickerRow(
     defaultSquare: Boolean = false,
     customX: Int = 1,
     customY: Int = 1,
+    hidePreview: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -294,8 +299,9 @@ fun PhotoPickerRow(
             }
         }
         Spacer(Modifier.height(8.dp))
-        // Preview of the currently saved photo, if any.
-        if (photoUri.isNotBlank()) {
+        // Preview of the currently saved photo, if any (hidden on the
+        // compact profile screen, which shows a circular avatar instead).
+        if (photoUri.isNotBlank() && !hidePreview) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
