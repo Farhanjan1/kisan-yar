@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -82,16 +81,26 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
         LazyColumn(Modifier.weight(1f)) {
             val list = state.udhar.filter { it.name.contains(query, ignoreCase = true) || query.isBlank() }
             if (list.isEmpty()) item { EmptyText(lang) }
-            items(list) { c ->
-                VipCard(onClick = { onOpen(c.id) }) {
-                    Text(c.name, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            cardGridItems(list, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
+                // Card size + cards per row (Settings): TEACHER FIX — this
+                // list had NO compact branch, so at 4+ per row the full
+                // layout + 48dp icon buttons drew outside the narrow card.
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = c.name,
+                    keyLine = pkr(c.balance),
+                    onOpen = { onOpen(c.id) },
+                    onEdit = { editTarget = c; name = c.name; phone = c.phone; error = false; showAdd = true },
+                    onDelete = { deleteId = c.id }
+                ) {
+                    Text(c.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(c.phone, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(pkr(c.balance), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(c.phone, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = cs.bodySp.sp, modifier = Modifier.weight(1f))
+                        Text(pkr(c.balance), fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface)
                     }
                     Text(
                         if (c.balance >= 0) tr(lang, "diya") + ": " + pkr(c.diya) else tr(lang, "liya") + ": " + pkr(c.liya),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = cs.bodySp.sp
                     )
                     // Small icon-only actions, WhatsApp style — never big pills.
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -184,14 +193,20 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
         }
         LazyColumn(Modifier.weight(1f)) {
             if (live.tx.isEmpty()) item { EmptyText(lang) }
-            items(live.tx.sortedByDescending { it.date }) { t ->
-                VipCard {
+            cardGridItems(live.tx.sortedByDescending { it.date }, perRow = state.settings.cardsPerRow, key = { it.id }) { t ->
+                val cs = LocalCardSizes.current
+                DensityCard(
+                    name = (if (t.type == "DIYA") tr(lang, "diya") else tr(lang, "liya")) + if (t.note.isNotBlank()) " — ${t.note}" else "",
+                    keyLine = "${t.date} • ${pkr(t.amount)}",
+                    onOpen = { editTx = t; txType = t.type; amount = t.amount.toString(); date = t.date; note = t.note; txError = false; showTx = true },
+                    onDelete = { deleteTxId = t.id }
+                ) {
                     RowLabelValue(
                         (if (t.type == "DIYA") tr(lang, "diya") else tr(lang, "liya")) + if (t.note.isNotBlank()) " — ${t.note}" else "",
                         pkr(t.amount)
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(t.date, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = 12.sp)
+                        Text(t.date, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f), fontSize = cs.bodySp.sp)
                         Row {
                             IconButton(onClick = { editTx = t; txType = t.type; amount = t.amount.toString(); date = t.date; note = t.note; txError = false; showTx = true }) { Icon(Icons.Filled.Edit, contentDescription = tr(lang, "edit"), modifier = Modifier.size(20.dp), tint = RefHeaderGreen) }
                             IconButton(onClick = { deleteTxId = t.id }) { Icon(Icons.Filled.Delete, contentDescription = tr(lang, "delete"), modifier = Modifier.size(20.dp), tint = RefError) }
@@ -280,9 +295,19 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
         GreenButton(tr(lang, "addTubewell")) { openForm(null) }
         LazyColumn(Modifier.weight(1f)) {
             if (state.tubewells.isEmpty()) item { EmptyText(lang) }
-            items(state.tubewells.sortedByDescending { it.startDate + it.startTime }) { t ->
-                VipCard {
-                    Text(t.customer, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            cardGridItems(state.tubewells.sortedByDescending { it.startDate + it.startTime }, perRow = state.settings.cardsPerRow, key = { it.id }) { t ->
+                val cs = LocalCardSizes.current
+                // TEACHER FIX: no compact branch before — 5 RowLabelValues +
+                // 3 icon buttons overflowed every dense cell. Share stays
+                // only at 2-3 per row (full layout); Edit/Delete stay at all
+                // densities (tap = edit, small delete icon on the card).
+                DensityCard(
+                    name = t.customer,
+                    keyLine = "${tr(lang, "totalBill")}: ${pkr(t.bill)}",
+                    onOpen = { openForm(t) },
+                    onDelete = { deleteId = t.id }
+                ) {
+                    Text(t.customer, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp)
                     RowLabelValue(tr(lang, "ratePerHour"), pkr(t.ratePerHour))
                     RowLabelValue(tr(lang, "start"), "${t.startDate} ${t.startTime}")
                     RowLabelValue(tr(lang, "end"), "${t.endDate} ${t.endTime}")
