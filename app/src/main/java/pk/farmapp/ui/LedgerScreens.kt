@@ -17,14 +17,12 @@ import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -114,29 +112,24 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
         }
     }
     if (showAdd) {
-        AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { FormTitle(if (editTarget != null) tr(lang, "edit") else tr(lang, "addUdhar")) },
-            text = {
-                Column {
-                    if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
-                    Field(tr(lang, "name"), name, { name = it })
-                    Field(tr(lang, "phone"), phone, { phone = it })
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isBlank()) { error = true; return@Button }
-                    error = false
-                    val c = editTarget?.copy(name = name, phone = phone)
-                        ?: UdharContact(name = name, phone = phone)
-                    vm.upsertUdhar(c)
-                    vm.showMessage(tr(lang, "saved"))
-                    showAdd = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = if (editTarget != null) tr(lang, "edit") else tr(lang, "addUdhar"),
+            onDismiss = { showAdd = false },
+            onSave = {
+                if (name.isBlank()) { error = true; return@CompactDialog }
+                error = false
+                val c = editTarget?.copy(name = name, phone = phone)
+                    ?: UdharContact(name = name, phone = phone)
+                vm.upsertUdhar(c)
+                vm.showMessage(tr(lang, "saved"))
+                showAdd = false
+            }
+        ) {
+            if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
+            Field(tr(lang, "name"), name, { name = it })
+            Field(tr(lang, "phone"), phone, { phone = it })
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteUdhar(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -217,41 +210,48 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
         }
     }
     if (showTx) {
-        AlertDialog(
-            onDismissRequest = { showTx = false },
-            title = { FormTitle(if (editTx != null) tr(lang, "edit") else tr(lang, "add")) },
-            text = {
-                Column {
-                    if (txError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { txType = "DIYA" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "diya")) }
-                        OutlinedButton(onClick = { txType = "LIYA" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "liya")) }
-                    }
-                    Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
-                    Field(tr(lang, "note"), note, { note = it })
+        CompactDialog(
+            lang = lang,
+            title = if (editTx != null) tr(lang, "edit") else tr(lang, "add"),
+            onDismiss = { showTx = false },
+            onSave = {
+                val amt = amount.toLongOrNull() ?: 0L
+                if (amt <= 0) { txError = true; return@CompactDialog }
+                txError = false
+                // No update function for a single tx: edit replaces the
+                // tx with the same id inside the contact's list.
+                val updated = if (editTx != null) {
+                    live.tx.map { if (it.id == editTx!!.id) UdharTx(id = editTx!!.id, type = txType, amount = amt, date = date, note = note) else it }
+                } else {
+                    live.tx + UdharTx(type = txType, amount = amt, date = date, note = note)
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val amt = amount.toLongOrNull() ?: 0L
-                    if (amt <= 0) { txError = true; return@Button }
-                    txError = false
-                    // No update function for a single tx: edit replaces the
-                    // tx with the same id inside the contact's list.
-                    val updated = if (editTx != null) {
-                        live.tx.map { if (it.id == editTx!!.id) UdharTx(id = editTx!!.id, type = txType, amount = amt, date = date, note = note) else it }
-                    } else {
-                        live.tx + UdharTx(type = txType, amount = amt, date = date, note = note)
-                    }
-                    vm.upsertUdhar(live.copy(tx = updated))
-                    vm.showMessage(tr(lang, "saved"))
-                    editTx = null
-                    showTx = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showTx = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+                vm.upsertUdhar(live.copy(tx = updated))
+                vm.showMessage(tr(lang, "saved"))
+                editTx = null
+                showTx = false
+            }
+        ) {
+            if (txError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { txType = "DIYA" },
+                    modifier = Modifier.weight(1f),
+                    colors = if (txType == "DIYA") ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(tr(lang, "diya"), fontWeight = if (txType == "DIYA") FontWeight.Bold else FontWeight.Normal) }
+                OutlinedButton(
+                    onClick = { txType = "LIYA" },
+                    modifier = Modifier.weight(1f),
+                    colors = if (txType == "LIYA") ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(tr(lang, "liya"), fontWeight = if (txType == "LIYA") FontWeight.Bold else FontWeight.Normal) }
+            }
+            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), date) { date = it }
+            Field(tr(lang, "note"), note, { note = it })
+        }
     }
     deleteTxId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = {
@@ -336,42 +336,42 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
             customer = customer, ratePerHour = rate.toLongOrNull() ?: 0L,
             startDate = startDate, startTime = startTime, endDate = endDate, endTime = endTime
         )
-        AlertDialog(
-            onDismissRequest = { showAdd = false },
-            title = { FormTitle(if (editTarget != null) tr(lang, "edit") else tr(lang, "addTubewell")) },
-            text = {
-                Column {
-                    if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
-                    Field(tr(lang, "customer"), customer, { customer = it })
-                    Field(tr(lang, "ratePerHour"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "start") + " — " + tr(lang, "date"), startDate) { startDate = it }
-                    TimePickerField(lang, tr(lang, "startTime"), startTime) { startTime = it }
-                    DatePickerField(lang, tr(lang, "end") + " — " + tr(lang, "date"), endDate) { endDate = it }
-                    TimePickerField(lang, tr(lang, "endTime"), endTime) { endTime = it }
-                    Text(
-                        "${"%.1f".format(preview.hours)} ${tr(lang, "hours")}  •  ${tr(lang, "totalBill")}: ${pkr(preview.bill)}",
-                        fontWeight = FontWeight.Bold, fontSize = 14.sp
-                    )
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (customer.isBlank() || (rate.toLongOrNull() ?: 0L) <= 0L) { error = true; return@Button }
-                    error = false
-                    val t = editTarget?.copy(
-                        customer = customer, ratePerHour = rate.toLongOrNull() ?: 0L,
-                        startDate = startDate, startTime = startTime, endDate = endDate, endTime = endTime
-                    ) ?: Tubewell(
-                        customer = customer, ratePerHour = rate.toLongOrNull() ?: 0L,
-                        startDate = startDate, startTime = startTime, endDate = endDate, endTime = endTime
-                    )
-                    vm.upsertTubewell(t)
-                    vm.showMessage(tr(lang, "saved"))
-                    showAdd = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showAdd = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = if (editTarget != null) tr(lang, "edit") else tr(lang, "addTubewell"),
+            onDismiss = { showAdd = false },
+            onSave = {
+                if (customer.isBlank() || (rate.toLongOrNull() ?: 0L) <= 0L) { error = true; return@CompactDialog }
+                error = false
+                val t = editTarget?.copy(
+                    customer = customer, ratePerHour = rate.toLongOrNull() ?: 0L,
+                    startDate = startDate, startTime = startTime, endDate = endDate, endTime = endTime
+                ) ?: Tubewell(
+                    customer = customer, ratePerHour = rate.toLongOrNull() ?: 0L,
+                    startDate = startDate, startTime = startTime, endDate = endDate, endTime = endTime
+                )
+                vm.upsertTubewell(t)
+                vm.showMessage(tr(lang, "saved"))
+                showAdd = false
+            }
+        ) {
+            if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
+            Field(tr(lang, "customer"), customer, { customer = it })
+            Field(tr(lang, "ratePerHour"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
+            // Start date+time and end date+time side by side (design v10).
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { DatePickerField(lang, tr(lang, "start") + " — " + tr(lang, "date"), startDate, compact = true) { startDate = it } }
+                Column(Modifier.weight(1f)) { TimePickerField(lang, tr(lang, "startTime"), startTime, compact = true) { startTime = it } }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) { DatePickerField(lang, tr(lang, "end") + " — " + tr(lang, "date"), endDate, compact = true) { endDate = it } }
+                Column(Modifier.weight(1f)) { TimePickerField(lang, tr(lang, "endTime"), endTime, compact = true) { endTime = it } }
+            }
+            Text(
+                "${"%.1f".format(preview.hours)} ${tr(lang, "hours")}  •  ${tr(lang, "totalBill")}: ${pkr(preview.bill)}",
+                fontWeight = FontWeight.Bold, fontSize = 14.sp
+            )
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteTubewell(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -383,7 +383,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
  * "yyyy-MM-dd", exactly as Models.todayStr() produces.
  */
 @Composable
-private fun DatePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit) {
+private fun DatePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit, compact: Boolean = false) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -399,7 +399,7 @@ private fun DatePickerField(lang: String, label: String, value: String, onChange
                 }, y, m.coerceIn(0, 11), d.coerceIn(1, 31)).show()
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-        ) { Text(tr(lang, "pickDate") + ": " + value, fontSize = 14.sp) }
+        ) { Text(if (compact) value else tr(lang, "pickDate") + ": " + value, fontSize = 14.sp) }
     }
 }
 
@@ -408,7 +408,7 @@ private fun DatePickerField(lang: String, label: String, value: String, onChange
  * "HH:mm" (24-hour), exactly as Models.nowTimeStr() produces.
  */
 @Composable
-private fun TimePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit) {
+private fun TimePickerField(lang: String, label: String, value: String, onChange: (String) -> Unit, compact: Boolean = false) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth()) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
@@ -422,6 +422,6 @@ private fun TimePickerField(lang: String, label: String, value: String, onChange
                 }, h.coerceIn(0, 23), min.coerceIn(0, 59), true).show()
             },
             modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)
-        ) { Text(tr(lang, "pickTime") + ": " + value, fontSize = 14.sp) }
+        ) { Text(if (compact) value else tr(lang, "pickTime") + ": " + value, fontSize = 14.sp) }
     }
 }
