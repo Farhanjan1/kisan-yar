@@ -41,6 +41,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -516,16 +517,19 @@ fun ConfirmDeleteDialog(lang: String, onConfirm: () -> Unit, onDismiss: () -> Un
 
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, number: Boolean = false) {
-    // Shared compact premium form field: 14sp text, 12sp label, ~48dp tall,
-    // 12dp corners, 3dp vertical padding (6dp between fields), green focus.
+    // Shared compact premium form field — sizes come from the user's saved
+    // settings (Settings > Size Settings) via LocalFormSizes, provided at
+    // the app root in FarmAppScreen. Defaults are the compact sizes used
+    // before this feature (14sp text, 12sp label, 48dp tall).
+    val sizes = LocalFormSizes.current
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label, fontSize = 12.sp) },
-        textStyle = TextStyle(fontSize = 14.sp),
+        textStyle = TextStyle(fontSize = sizes.textSp.sp),
         singleLine = true,
         keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
-        modifier = Modifier.fillMaxWidth().height(48.dp).padding(vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().height(sizes.fieldHeightDp.dp).padding(vertical = 3.dp),
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = RefHeaderGreen,
@@ -535,10 +539,21 @@ fun Field(label: String, value: String, onChange: (String) -> Unit, number: Bool
     )
 }
 
-/** Shared compact premium form style: dialog title, 18sp bold. */
+/**
+ * Manual form sizes (user's Settings > Size Settings). Provided once at the
+ * app root in FarmAppScreen from the saved settings; Field() and FormTitle()
+ * read them here, so ALL 18 entry dialogs follow the user's sizes with no
+ * call-site changes. The default value is the compact size used before this
+ * feature existed, so anything composed outside the provider is unchanged.
+ */
+data class FormSizes(val titleSp: Int = 18, val textSp: Int = 14, val fieldHeightDp: Int = 48)
+
+val LocalFormSizes = compositionLocalOf { FormSizes() }
+
+/** Shared compact premium form style: dialog title — size from the user's saved settings. */
 @Composable
 fun FormTitle(text: String) {
-    Text(text, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+    Text(text, fontSize = LocalFormSizes.current.titleSp.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
 }
 
 /** Shared compact premium form style: section label inside entry forms, 12sp semi-bold. */
