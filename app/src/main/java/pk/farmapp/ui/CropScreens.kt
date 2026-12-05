@@ -220,6 +220,7 @@ fun CropListScreen(
 
 @Composable
 fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: () -> Unit) {
+    val state by vm.state.collectAsState()
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var variety by remember { mutableStateOf(existing?.variety ?: "") }
     var date by remember { mutableStateOf(existing?.date ?: todayStr()) }
@@ -274,7 +275,7 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
                     Spacer(Modifier.height(4.dp))
                     // Gallery + camera: the photo is copied into private
                     // storage so it stays saved after a restart.
-                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it })
+                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it }, customX = state.settings.cropCustomX, customY = state.settings.cropCustomY)
                     Spacer(Modifier.height(6.dp))
                     FormSectionLabel(tr(lang, "partner"))
                     Field(tr(lang, "name"), partnerName, { partnerName = it })
