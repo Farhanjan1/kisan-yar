@@ -1447,8 +1447,6 @@ private fun SizeStepperRow(
     }
 }
 
-/** One settings row: tinted icon circle, 16sp title, optional 12sp subtitle, chevron or trailing control. */
-@Composable
 /** App update state for the Settings row (in-app auto-update). */
 private sealed interface UpdateUiState {
     object Idle : UpdateUiState
@@ -1590,6 +1588,8 @@ private fun AppUpdateRow(lang: String) {
     )
 }
 
+/** One settings row: tinted icon circle, 16sp title, optional 12sp subtitle, chevron or trailing control. */
+@Composable
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
