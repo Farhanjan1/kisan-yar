@@ -8,16 +8,45 @@ android {
     namespace = "pk.farmapp"
     compileSdk = 34
 
+    // Fixed release signing (auto-update, user request 2026-12-05): every
+    // GitHub build must sign with the SAME key, otherwise the user has to
+    // uninstall before each update. The keystore lives in GitHub Secrets
+    // (KEYSTORE_BASE64) and is decoded by the workflow into KEYSTORE_FILE.
+    // When the env vars are absent (local builds), debug keeps its default
+    // debug signing — nothing changes locally.
+    val keystoreFile = System.getenv("KEYSTORE_FILE")
+    val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
+    val keyAlias = System.getenv("KEY_ALIAS")
+    val keyPassword = System.getenv("KEY_PASSWORD")
+    signingConfigs {
+        create("release") {
+            if (keystoreFile != null) {
+                storeFile = file(keystoreFile)
+                storePassword = keystorePassword
+                this.keyAlias = keyAlias
+                this.keyPassword = keyPassword
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "pk.farmapp"
         minSdk = 24
         targetSdk = 34
-        versionCode = 12
+        // Workflow passes -PversionCode=<GitHub run number> so the installed
+        // build's VERSION_CODE matches the release it came from; the in-app
+        // updater compares against the latest release's versionCode.
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 12
         versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
+        debug {
+            // Signed with the fixed release key when the workflow provides
+            // it, so updates install over the old app (no uninstall).
+            if (keystoreFile != null) signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
