@@ -289,33 +289,28 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "workers")) },
-            text = {
-                Column {
-                    Field(tr(lang, "name"), name, { name = it })
-                    Field(tr(lang, "wage"), wage, { wage = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr(lang, "present"))
-                        Switch(checked = present, onCheckedChange = { present = it })
-                    }
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
-                    val w = editTarget?.copy(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
-                        ?: Worker(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
-                    vm.upsertWorker(w)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "workers"),
+            onDismiss = { showForm = false },
+            onSave = {
+                if (name.isBlank()) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val w = editTarget?.copy(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
+                    ?: Worker(name = name, wage = wage.toLongOrNull() ?: 0L, present = present, date = date)
+                vm.upsertWorker(w)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "name"), name, { name = it })
+            Field(tr(lang, "wage"), wage, { wage = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), date) { date = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(lang, "present"))
+                Switch(checked = present, onCheckedChange = { present = it })
+            }
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteWorker(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -372,35 +367,37 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "tractor")) },
-            text = {
-                Column {
-                    Field(tr(lang, "label"), label, { label = it })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Diesel", "Murammat", "Kiraya").forEach { k ->
-                            OutlinedButton(onClick = { kind = k }, modifier = Modifier.weight(1f)) { Text(k, fontSize = 12.sp) }
-                        }
-                    }
-                    Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "tractor"),
+            onDismiss = { showForm = false },
+            onSave = {
+                val amt = amount.toLongOrNull() ?: 0L
+                if (amt <= 0) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val t = editTarget?.copy(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
+                    ?: TractorEntry(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
+                vm.upsertTractor(t)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "label"), label, { label = it })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Diesel", "Murammat", "Kiraya").forEach { k ->
+                    val sel = kind == k
+                    OutlinedButton(
+                        onClick = { kind = k },
+                        modifier = Modifier.weight(1f),
+                        colors = if (sel) ButtonDefaults.outlinedButtonColors(
+                            containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) else ButtonDefaults.outlinedButtonColors()
+                    ) { Text(k, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val amt = amount.toLongOrNull() ?: 0L
-                    if (amt <= 0) { error = tr(lang, "invalidInput"); return@Button }
-                    val t = editTarget?.copy(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
-                        ?: TractorEntry(label = label.ifBlank { kind }, kind = kind, amount = amt, date = date)
-                    vm.upsertTractor(t)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+            }
+            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), date) { date = it }
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteTractor(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -454,33 +451,35 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "stock")) },
-            text = {
-                Column {
-                    Field(tr(lang, "name"), name, { name = it })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("Beej", "Khad", "Dawai").forEach { k ->
-                            OutlinedButton(onClick = { category = k }, modifier = Modifier.weight(1f)) { Text(k, fontSize = 12.sp) }
-                        }
-                    }
-                    Field(tr(lang, "qty"), qty, { qty = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "stock"),
+            onDismiss = { showForm = false },
+            onSave = {
+                if (name.isBlank()) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val item = editTarget?.copy(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
+                    ?: StockItem(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
+                vm.upsertStock(item)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "name"), name, { name = it })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("Beej", "Khad", "Dawai").forEach { k ->
+                    val sel = category == k
+                    OutlinedButton(
+                        onClick = { category = k },
+                        modifier = Modifier.weight(1f),
+                        colors = if (sel) ButtonDefaults.outlinedButtonColors(
+                            containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) else ButtonDefaults.outlinedButtonColors()
+                    ) { Text(k, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
-                    val item = editTarget?.copy(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
-                        ?: StockItem(name = name, category = category, qty = qty.toDoubleOrNull() ?: 0.0)
-                    vm.upsertStock(item)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+            }
+            Field(tr(lang, "qty"), qty, { qty = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteStock(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -539,35 +538,30 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "sales")) },
-            text = {
-                Column {
-                    Field(tr(lang, "buyer"), buyer, { buyer = it })
-                    Field(tr(lang, "crops"), crop, { crop = it })
-                    Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(tr(lang, "udhar"))
-                        Switch(checked = udhar, onCheckedChange = { udhar = it })
-                    }
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val amt = amount.toLongOrNull() ?: 0L
-                    if (amt <= 0 || buyer.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
-                    val s = editTarget?.copy(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
-                        ?: Sale(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
-                    vm.upsertSale(s)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "sales"),
+            onDismiss = { showForm = false },
+            onSave = {
+                val amt = amount.toLongOrNull() ?: 0L
+                if (amt <= 0 || buyer.isBlank()) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val s = editTarget?.copy(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
+                    ?: Sale(buyer = buyer, crop = crop, amount = amt, udhar = udhar, date = date)
+                vm.upsertSale(s)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "buyer"), buyer, { buyer = it })
+            Field(tr(lang, "crops"), crop, { crop = it })
+            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), date) { date = it }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr(lang, "udhar"))
+                Switch(checked = udhar, onCheckedChange = { udhar = it })
+            }
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteSale(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -620,29 +614,24 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "land")) },
-            text = {
-                Column {
-                    Field(tr(lang, "name"), name, { name = it })
-                    Field(tr(lang, "acres"), acres, { acres = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
-                    Field(tr(lang, "crops"), crop, { crop = it })
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
-                    val l = editTarget?.copy(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
-                        ?: LandRecord(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
-                    vm.upsertLand(l)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "land"),
+            onDismiss = { showForm = false },
+            onSave = {
+                if (name.isBlank()) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val l = editTarget?.copy(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
+                    ?: LandRecord(name = name, acres = acres.toDoubleOrNull() ?: 0.0, crop = crop)
+                vm.upsertLand(l)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "name"), name, { name = it })
+            Field(tr(lang, "acres"), acres, { acres = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
+            Field(tr(lang, "crops"), crop, { crop = it })
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteLand(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -691,33 +680,40 @@ fun FamilyScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "family")) },
-            text = {
-                Column {
-                    Field(tr(lang, "name"), name, { name = it })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { role = "view" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "viewOnly"), fontSize = 12.sp) }
-                        OutlinedButton(onClick = { role = "write" }, modifier = Modifier.weight(1f)) { Text(tr(lang, "canWrite"), fontSize = 12.sp) }
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Text(tr(lang, "rolesNote"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    if (name.isBlank()) { error = tr(lang, "invalidInput"); return@Button }
-                    val f = editTarget?.copy(name = name, role = role)
-                        ?: FamilyMember(name = name, role = role)
-                    vm.upsertFamily(f)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "family"),
+            onDismiss = { showForm = false },
+            onSave = {
+                if (name.isBlank()) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val f = editTarget?.copy(name = name, role = role)
+                    ?: FamilyMember(name = name, role = role)
+                vm.upsertFamily(f)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "name"), name, { name = it })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { role = "view" },
+                    modifier = Modifier.weight(1f),
+                    colors = if (role == "view") ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(tr(lang, "viewOnly"), fontSize = 12.sp, fontWeight = if (role == "view") FontWeight.Bold else FontWeight.Normal) }
+                OutlinedButton(
+                    onClick = { role = "write" },
+                    modifier = Modifier.weight(1f),
+                    colors = if (role == "write") ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(tr(lang, "canWrite"), fontSize = 12.sp, fontWeight = if (role == "write") FontWeight.Bold else FontWeight.Normal) }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(tr(lang, "rolesNote"), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteFamily(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -781,30 +777,25 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         BackButton(lang, onBack)
     }
     if (showForm) {
-        AlertDialog(
-            onDismissRequest = { showForm = false },
-            title = { FormTitle(tr(lang, "mandiRate")) },
-            text = {
-                Column {
-                    Field(tr(lang, "crops"), crop, { crop = it })
-                    Field(tr(lang, "amount"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), date) { date = it }
-                    if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val r = rate.toLongOrNull() ?: 0L
-                    if (crop.isBlank() || r <= 0) { error = tr(lang, "invalidInput"); return@Button }
-                    val m = editTarget?.copy(crop = crop, rate = r, date = date)
-                        ?: MandiRate(crop = crop, rate = r, date = date)
-                    vm.upsertMandi(m)
-                    vm.showMessage(tr(lang, "saved"))
-                    showForm = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showForm = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+        CompactDialog(
+            lang = lang,
+            title = tr(lang, "mandiRate"),
+            onDismiss = { showForm = false },
+            onSave = {
+                val r = rate.toLongOrNull() ?: 0L
+                if (crop.isBlank() || r <= 0) { error = tr(lang, "invalidInput"); return@CompactDialog }
+                val m = editTarget?.copy(crop = crop, rate = r, date = date)
+                    ?: MandiRate(crop = crop, rate = r, date = date)
+                vm.upsertMandi(m)
+                vm.showMessage(tr(lang, "saved"))
+                showForm = false
+            }
+        ) {
+            Field(tr(lang, "crops"), crop, { crop = it })
+            Field(tr(lang, "amount"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), date) { date = it }
+            if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
+        }
     }
     deleteId?.let { id ->
         ConfirmDeleteDialog(lang, onConfirm = { vm.deleteMandi(id); vm.showMessage(tr(lang, "deleted")); deleteId = null }, onDismiss = { deleteId = null })
@@ -1450,6 +1441,7 @@ private fun SettingsSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit)
 /**
  * Profile edit page (own screen behind the Settings profile card): photo
  * pickers + name/farm/phone/village fields + save. Compact, 16sp fields.
+ * Profile photo crops FREE by default (user drags the crop as they like).
  */
 @Composable
 private fun ProfileEditScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
@@ -1474,7 +1466,15 @@ private fun ProfileEditScreen(vm: FarmViewModel, lang: String, onBack: () -> Uni
                 SettingsCard {
                     Text(tr(lang, "myPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
-                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it }, defaultSquare = true, customX = s.cropCustomX, customY = s.cropCustomY)
+                    // Compact profile (design v10): small circular avatar
+                    // on top; FREE crop is the default here so the user can
+                    // crop the photo exactly as they like (drag freely in
+                    // the cropper) instead of being forced into square.
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        PhotoAvatar(farmerName, profilePhotoUri, size = 96.dp, fontSize = 28)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    PhotoPickerRow(lang, profilePhotoUri, onPhotoChanged = { profilePhotoUri = it }, defaultSquare = false, hidePreview = true, customX = s.cropCustomX, customY = s.cropCustomY)
                     Spacer(Modifier.height(10.dp))
                     Text(tr(lang, "farmPhoto"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
                     Spacer(Modifier.height(4.dp))
