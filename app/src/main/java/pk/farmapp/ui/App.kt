@@ -210,11 +210,17 @@ fun FarmAppScreen(vm: FarmViewModel) {
 
     // Manual form sizes (Settings > Size Settings): every entry dialog reads
     // them from LocalFormSizes, so the user's saved sizes apply everywhere.
+    // Card size + cards per row (same section): every card/list screen reads
+    // them from LocalCardSizes, so the user's saved sizes apply everywhere.
     CompositionLocalProvider(
         LocalFormSizes provides FormSizes(
             titleSp = state.settings.formTitleSize,
             textSp = state.settings.formTextSize,
             fieldHeightDp = state.settings.formFieldHeightDp
+        ),
+        LocalCardSizes provides CardSizes(
+            size = state.settings.cardSize,
+            perRow = state.settings.cardsPerRow
         )
     ) {
     Scaffold(
