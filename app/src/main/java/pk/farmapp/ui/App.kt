@@ -36,6 +36,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -95,8 +96,16 @@ fun FarmAppScreen(vm: FarmViewModel) {
     // does not replay it.
     var showSplash by rememberSaveable { mutableStateOf(true) }
     var splashGone by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay(1800)
+    // Duration from the user's saved settings (Settings > Size Settings).
+    // Teacher fix: keyed on state.loaded, NOT on the duration itself.
+    // The old key restarted the timer when the loaded value replaced the
+    // 1800ms default, so the splash ran (load time + full saved duration)
+    // instead of the duration the user set. Now the effect waits until
+    // the saved settings are in, then runs the saved duration EXACTLY ONCE.
+    // Default 1800ms behaves exactly as before.
+    LaunchedEffect(state.loaded) {
+        if (!state.loaded) return@LaunchedEffect
+        delay(state.settings.splashDurationMs.toLong())
         showSplash = false
         delay(400)
         splashGone = true
@@ -107,7 +116,13 @@ fun FarmAppScreen(vm: FarmViewModel) {
             enter = fadeIn(animationSpec = tween(300)),
             exit = fadeOut(animationSpec = tween(400)),
             label = "splash"
-        ) { SplashScreen() }
+        ) {
+            // Principal fix: do not show the logo until the saved settings
+            // are loaded — before that it would render at the 80% default
+            // and then snap to the user's saved size. Plain green until then.
+            if (state.loaded) SplashScreen(state.settings.splashLogoSize)
+            else Box(Modifier.fillMaxSize().background(Color(0xFF0C6138)))
+        }
         return
     }
 
@@ -176,6 +191,15 @@ fun FarmAppScreen(vm: FarmViewModel) {
     val closeMore: () -> Unit = { morePage = null }
     val goHomePill: (HomePill) -> Unit = { p -> pill = p; tab = Tab.HOME; morePage = null }
 
+    // Manual form sizes (Settings > Size Settings): every entry dialog reads
+    // them from LocalFormSizes, so the user's saved sizes apply everywhere.
+    CompositionLocalProvider(
+        LocalFormSizes provides FormSizes(
+            titleSp = state.settings.formTitleSize,
+            textSp = state.settings.formTextSize,
+            fieldHeightDp = state.settings.formFieldHeightDp
+        )
+    ) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -257,15 +281,17 @@ fun FarmAppScreen(vm: FarmViewModel) {
             }
         }
     }
+    }
 }
 
 /**
  * In-app splash screen: full-screen deep green (same as the logo's own
- * background) with the user's Kisan YAR logo BIG — 80% of the screen
- * width, aspect kept, never stretched.
+ * background) with the user's Kisan YAR logo — size from the user's saved
+ * settings (Settings > Size Settings), default 80% of the screen width,
+ * aspect kept, never stretched.
  */
 @Composable
-fun SplashScreen() {
+fun SplashScreen(logoSize: Float = 0.8f) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -275,7 +301,7 @@ fun SplashScreen() {
         Image(
             painter = painterResource(R.drawable.splash_logo),
             contentDescription = "Kisan Yar",
-            modifier = Modifier.fillMaxWidth(0.8f),
+            modifier = Modifier.fillMaxWidth(logoSize.coerceIn(0.4f, 1.0f)),
             contentScale = ContentScale.FillWidth
         )
     }
