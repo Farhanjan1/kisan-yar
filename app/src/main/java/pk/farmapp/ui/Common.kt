@@ -6,14 +6,20 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,6 +31,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grass
@@ -40,6 +47,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -62,6 +70,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import pk.farmapp.data.Crop
 import pk.farmapp.data.pkr
@@ -521,6 +531,97 @@ fun ConfirmDeleteDialog(lang: String, onConfirm: () -> Unit, onDismiss: () -> Un
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
     )
+}
+
+/**
+ * Compact modern entry dialog (user-approved design v10 — the old
+ * AlertDialog entry forms opened as BIG full-screen screens, user
+ * complaint with real screenshots). This is a small centered floating
+ * card instead: 24dp rounded corners, dimmed scrim behind (the
+ * background screen stays visible), green header band with gold corner
+ * accents + gold X close button, scrollable compact body, small Cancel /
+ * Save buttons pinned at the bottom. Use for EVERY add/edit entry dialog
+ * (Crop, Udhar, Tubewell, Reminder, Workers, Tractor, Stock, Sales,
+ * Land, Family, Mandi). Save logic is unchanged — callers pass their old
+ * confirmButton onClick body as [onSave].
+ */
+@Composable
+fun CompactDialog(
+    lang: String,
+    title: String,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.85f),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                // Green header band with gold corner accents + gold X.
+                Box(
+                    modifier = Modifier.fillMaxWidth().background(RefHeaderGreen)
+                ) {
+                    Box(
+                        Modifier.size(26.dp).offset((-13).dp, (-13).dp)
+                            .background(FarmGold, CircleShape).align(Alignment.TopStart)
+                    )
+                    Box(
+                        Modifier.size(26.dp).offset(13.dp, (-13).dp)
+                            .background(FarmGold, CircleShape).align(Alignment.TopEnd)
+                    )
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            title, fontWeight = FontWeight.Bold, fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                        // Plain clickable Box, NOT IconButton: M3 IconButton
+                        // forces a 48dp minimum touch target, so this "32dp"
+                        // X rendered at 48dp and made the header taller.
+                        Box(
+                            modifier = Modifier.size(32.dp).clip(CircleShape).background(FarmGold).clickable { onDismiss() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = tr(lang, "cancel"), tint = RefHeaderGreen, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(2.dp).background(FarmGold))
+                // Scrollable compact body.
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 10.dp)
+                ) { content() }
+                // Small Cancel / Save buttons.
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) {
+                        Text(tr(lang, "cancel"), fontSize = 14.sp)
+                    }
+                    Button(
+                        onClick = onSave,
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = FarmGreen,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) { Text(tr(lang, "save"), fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                }
+            }
+        }
+    }
 }
 
 @Composable
