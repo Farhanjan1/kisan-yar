@@ -2,6 +2,7 @@ package pk.farmapp.ui
 
 import android.Manifest
 import android.app.DatePickerDialog
+import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -76,10 +77,12 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,6 +102,7 @@ import pk.farmapp.BuildConfig
 import pk.farmapp.data.FamilyMember
 import pk.farmapp.data.FarmViewModel
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import pk.farmapp.data.LandRecord
 import pk.farmapp.data.MandiRate
 import pk.farmapp.data.Sale
@@ -995,6 +999,10 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                             )
                         }
                     )
+                    SettingsDivider()
+                    // In-app auto-update (user request 2026-12-05): current
+                    // version + Check for Update / Update button.
+                    AppUpdateRow(lang)
                 }
             }
             // ---- Size Settings (manual controls, user request build 50) ----
@@ -1441,6 +1449,147 @@ private fun SizeStepperRow(
 
 /** One settings row: tinted icon circle, 16sp title, optional 12sp subtitle, chevron or trailing control. */
 @Composable
+/** App update state for the Settings row (in-app auto-update). */
+private sealed interface UpdateUiState {
+    object Idle : UpdateUiState
+    object Checking : UpdateUiState
+    object UpToDate : UpdateUiState
+    object Failed : UpdateUiState
+    data class Available(val result: UpdateCheckResult.Available) : UpdateUiState
+    object Downloading : UpdateUiState
+    object NeedsPermission : UpdateUiState
+}
+
+/**
+ * App Update row (General settings): shows the installed version and a
+ * "Check for Update" button. When a newer build exists, an "Update" button
+ * downloads the APK; when the download finishes, the install prompt opens
+ * automatically. Offline or failed checks never crash and never spam toasts
+ * — the row just says the check failed.
+ */
+@Composable
+private fun AppUpdateRow(lang: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var uiState by remember { mutableStateOf<UpdateUiState>(UpdateUiState.Idle) }
+    var lastAvailable by remember { mutableStateOf<UpdateCheckResult.Available?>(null) }
+
+    // Restore a download started earlier (e.g. from the launch dialog):
+    // finished -> show the Update button again; failed -> forget it;
+    // still running -> show Downloading. The install prompt itself is
+    // opened by the app-level receiver in FarmApp.
+    LaunchedEffect(Unit) {
+        val pending = UpdateChecker.pendingDownload(context) ?: return@LaunchedEffect
+        when (UpdateChecker.downloadStatus(context, pending.id)) {
+            DownloadManager.STATUS_SUCCESSFUL -> {
+                val restored = UpdateCheckResult.Available(
+                    pending.versionCode, pending.tag, UpdateChecker.downloadUrlForTag(pending.tag)
+                )
+                lastAvailable = restored
+                uiState = UpdateUiState.Available(restored)
+            }
+            DownloadManager.STATUS_FAILED -> UpdateChecker.clearPendingDownload(context)
+            else -> uiState = UpdateUiState.Downloading
+        }
+    }
+
+    val versionText = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+    val subtitle = when (val st = uiState) {
+        UpdateUiState.Idle -> versionText
+        UpdateUiState.Checking -> tr(lang, "checkingUpdate")
+        UpdateUiState.UpToDate -> tr(lang, "appUpToDate")
+        UpdateUiState.Failed -> tr(lang, "updateCheckFailed")
+        is UpdateUiState.Available -> "${tr(lang, "updateAvailable")} — ${st.result.tag}"
+        UpdateUiState.Downloading -> tr(lang, "downloadingUpdate")
+        UpdateUiState.NeedsPermission -> tr(lang, "allowInstallUnknown")
+    }
+
+    SettingsRow(
+        icon = Icons.Filled.CloudDownload,
+        title = tr(lang, "appUpdate"),
+        subtitle = subtitle,
+        trailing = {
+            when (val st = uiState) {
+                is UpdateUiState.Available -> {
+                    OutlinedButton(onClick = {
+                        // Install the file ONLY when it is the finished
+                        // download of THIS version (same tag + successful
+                        // status) — otherwise download the new version.
+                        val pending = UpdateChecker.pendingDownload(context)
+                        val ready = pending != null && pending.tag == st.result.tag &&
+                            UpdateChecker.downloadedApkFile(context).exists() &&
+                            UpdateChecker.downloadStatus(context, pending.id) == DownloadManager.STATUS_SUCCESSFUL
+                        if (ready) {
+                            if (UpdateChecker.installDownloadedApk(context)) {
+                                UpdateChecker.clearPendingDownload(context)
+                            } else {
+                                uiState = UpdateUiState.NeedsPermission
+                            }
+                        } else {
+                            UpdateChecker.startDownload(context, st.result.downloadUrl, st.result.tag, st.result.versionCode)
+                            uiState = UpdateUiState.Downloading
+                        }
+                    }) {
+                        Text(tr(lang, "updateNow"), fontSize = 12.sp)
+                    }
+                }
+                UpdateUiState.Checking -> {
+                    Text(tr(lang, "checkingUpdate"), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                UpdateUiState.Downloading -> {
+                    // Download running — the install prompt opens by itself
+                    // when it finishes. Tapping Install here only works
+                    // once the file is fully downloaded (e.g. the user
+                    // dismissed the prompt once).
+                    OutlinedButton(onClick = {
+                        val file = UpdateChecker.downloadedApkFile(context)
+                        val pending = UpdateChecker.pendingDownload(context)
+                        val finished = pending != null &&
+                            UpdateChecker.downloadStatus(context, pending.id) == DownloadManager.STATUS_SUCCESSFUL
+                        if (file.exists() && (pending == null || finished)) {
+                            if (UpdateChecker.installDownloadedApk(context)) {
+                                UpdateChecker.clearPendingDownload(context)
+                                uiState = lastAvailable?.let { UpdateUiState.Available(it) } ?: UpdateUiState.Idle
+                            } else {
+                                uiState = UpdateUiState.NeedsPermission
+                            }
+                        }
+                    }) {
+                        Text(tr(lang, "updateNow"), fontSize = 12.sp)
+                    }
+                }
+                else -> {
+                    OutlinedButton(onClick = {
+                        uiState = UpdateUiState.Checking
+                        scope.launch {
+                            when (val r = UpdateChecker.checkForUpdate()) {
+                                UpdateCheckResult.NoUpdate -> uiState = UpdateUiState.UpToDate
+                                UpdateCheckResult.CheckFailed -> uiState = UpdateUiState.Failed
+                                is UpdateCheckResult.Available -> {
+                                    // Drop a stale APK so Update can never
+                                    // install an older downloaded file — but
+                                    // keep it when it is already THIS
+                                    // version's finished download (e.g. the
+                                    // user just allowed install permission
+                                    // and tapped Check again).
+                                    val pending = UpdateChecker.pendingDownload(context)
+                                    if (pending == null || pending.tag != r.tag) {
+                                        try { UpdateChecker.downloadedApkFile(context).delete() } catch (_: Exception) { }
+                                    }
+                                    lastAvailable = r
+                                    uiState = UpdateUiState.Available(r)
+                                }
+                            }
+                        }
+                    }) {
+                        Text(tr(lang, "checkForUpdate"), fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+    )
+}
+
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
