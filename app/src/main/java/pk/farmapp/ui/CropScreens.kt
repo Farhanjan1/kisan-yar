@@ -33,17 +33,14 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -270,68 +267,66 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
             vm.showMessage(tr(lang, "voiceNotAvailable"))
         }
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { FormTitle(if (existing != null) tr(lang, "edit") else tr(lang, "addCrop")) },
-        text = {
-            LazyColumn {
-                item {
-                    if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) { Field(tr(lang, "cropName"), name, { name = it }) }
-                        OutlinedButton(onClick = { launchVoice("name") }) { Icon(Icons.Filled.Mic, contentDescription = "Voice", modifier = Modifier.size(20.dp)) }
-                    }
-                    Field(tr(lang, "variety"), variety, { variety = it })
-                    DatePickerField(lang, tr(lang, "sowingDate"), date) { date = it }
-                    Field(tr(lang, "plot"), plot, { plot = it })
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) { Field(tr(lang, "quantity"), quantity, { quantity = it }) }
-                        OutlinedButton(onClick = { launchVoice("quantity") }) { Icon(Icons.Filled.Mic, contentDescription = "Voice", modifier = Modifier.size(20.dp)) }
-                    }
-                    FormSectionLabel(tr(lang, "photo"))
-                    Spacer(Modifier.height(4.dp))
-                    // Gallery + camera: the photo is copied into private
-                    // storage so it stays saved after a restart.
-                    PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it }, customX = state.settings.cropCustomX, customY = state.settings.cropCustomY)
-                    Spacer(Modifier.height(6.dp))
-                    FormSectionLabel(tr(lang, "partner"))
-                    Field(tr(lang, "name"), partnerName, { partnerName = it })
-                    Field(tr(lang, "phone"), partnerPhone, { partnerPhone = it })
-                    FormSectionLabel(tr(lang, "partnerPct"))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(0, 25, 50, 75, 100).forEach { pct ->
-                            OutlinedButton(
-                                onClick = { partnerPct = pct },
-                                modifier = Modifier.weight(1f)
-                            ) { Text(if (pct == 0) "—" else "$pct%") }
-                        }
-                    }
-                    if (partnerPct > 0) Text("$partnerPct% — " + tr(lang, "partner"), color = FarmGreen)
-                }
+    CompactDialog(
+        lang = lang,
+        title = if (existing != null) tr(lang, "edit") else tr(lang, "addCrop"),
+        onDismiss = onDismiss,
+        onSave = {
+            if (name.isBlank() || (profitPct.isNotBlank() && profitPct.toIntOrNull() == null)) { error = true; return@CompactDialog }
+            error = false
+            val crop = existing?.copy(
+                name = name, variety = variety, date = date, plot = plot,
+                quantity = quantity, profitPct = profitPct.toIntOrNull() ?: existing.profitPct,
+                photoUri = photoUri,
+                partnerName = partnerName, partnerPhone = partnerPhone, partnerPct = partnerPct
+            ) ?: Crop(
+                name = name, variety = variety, date = date, plot = plot,
+                quantity = quantity, profitPct = profitPct.toIntOrNull() ?: 0,
+                photoUri = photoUri, partnerName = partnerName,
+                partnerPhone = partnerPhone, partnerPct = partnerPct
+            )
+            vm.upsertCrop(crop)
+            vm.showMessage(tr(lang, "saved"))
+            onDismiss()
+        }
+    ) {
+        if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Field(tr(lang, "cropName"), name, { name = it }) }
+            CompactIconButton(Icons.Filled.Mic, RefHeaderGreen) { launchVoice("name") }
+        }
+        Field(tr(lang, "variety"), variety, { variety = it })
+        DatePickerField(lang, tr(lang, "sowingDate"), date) { date = it }
+        // Plot + Quantity side by side (design v10); mic button kept.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { Field(tr(lang, "plot"), plot, { plot = it }) }
+            Column(Modifier.weight(1f)) { Field(tr(lang, "quantity"), quantity, { quantity = it }) }
+            CompactIconButton(Icons.Filled.Mic, RefHeaderGreen) { launchVoice("quantity") }
+        }
+        FormSectionLabel(tr(lang, "photo"))
+        Spacer(Modifier.height(4.dp))
+        // Gallery + camera: the photo is copied into private
+        // storage so it stays saved after a restart.
+        PhotoPickerRow(lang, photoUri, onPhotoChanged = { photoUri = it }, customX = state.settings.cropCustomX, customY = state.settings.cropCustomY)
+        Spacer(Modifier.height(6.dp))
+        FormSectionLabel(tr(lang, "partner"))
+        Field(tr(lang, "name"), partnerName, { partnerName = it })
+        Field(tr(lang, "phone"), partnerPhone, { partnerPhone = it })
+        FormSectionLabel(tr(lang, "partnerPct"))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(0, 25, 50, 75, 100).forEach { pct ->
+                val sel = partnerPct == pct
+                OutlinedButton(
+                    onClick = { partnerPct = pct },
+                    modifier = Modifier.weight(1f),
+                    colors = if (sel) ButtonDefaults.outlinedButtonColors(
+                        containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                    ) else ButtonDefaults.outlinedButtonColors()
+                ) { Text(if (pct == 0) "—" else "$pct%", fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
             }
-        },
-        confirmButton = {
-            Button(onClick = {
-                if (name.isBlank() || (profitPct.isNotBlank() && profitPct.toIntOrNull() == null)) { error = true; return@Button }
-                error = false
-                val crop = existing?.copy(
-                    name = name, variety = variety, date = date, plot = plot,
-                    quantity = quantity, profitPct = profitPct.toIntOrNull() ?: existing.profitPct,
-                    photoUri = photoUri,
-                    partnerName = partnerName, partnerPhone = partnerPhone, partnerPct = partnerPct
-                ) ?: Crop(
-                    name = name, variety = variety, date = date, plot = plot,
-                    quantity = quantity, profitPct = profitPct.toIntOrNull() ?: 0,
-                    photoUri = photoUri, partnerName = partnerName,
-                    partnerPhone = partnerPhone, partnerPct = partnerPct
-                )
-                vm.upsertCrop(crop)
-                vm.showMessage(tr(lang, "saved"))
-                onDismiss()
-            }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-    )
+        }
+        if (partnerPct > 0) Text("$partnerPct% — " + tr(lang, "partner"), color = FarmGreen)
+    }
 }
 
 /**
@@ -539,38 +534,40 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
         }
     }
     if (showEntry) {
-        AlertDialog(
-            onDismissRequest = { showEntry = false },
-            title = { FormTitle(if (editEntry != null) tr(lang, "edit") else tr(lang, "add")) },
-            text = {
-                Column {
-                    if (entryError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf("KHAD" to tr(lang, "khad"), "PANI" to tr(lang, "pani"), "KHARCHA" to tr(lang, "kharcha"), "BIKRI" to tr(lang, "bikri"), "SPRAY" to tr(lang, "spray")).forEach { (k, l) ->
-                            OutlinedButton(onClick = { kind = k }, modifier = Modifier.weight(1f)) { Text(l, fontSize = 12.sp) }
-                        }
-                    }
-                    Field(tr(lang, "label"), label, { label = it })
-                    Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
-                    DatePickerField(lang, tr(lang, "date"), entryDate) { entryDate = it }
+        CompactDialog(
+            lang = lang,
+            title = if (editEntry != null) tr(lang, "edit") else tr(lang, "add"),
+            onDismiss = { showEntry = false },
+            onSave = {
+                val amt = amount.toLongOrNull() ?: 0L
+                if (amt <= 0) { entryError = true; return@CompactDialog }
+                entryError = false
+                // No updateCropEntry exists: edit = delete old + add new with the same id.
+                val entry = CropEntry(id = editEntry?.id ?: newId(), kind = kind, label = label.ifBlank { kind }, amount = amt, date = entryDate)
+                if (editEntry != null) vm.deleteCropEntry(live.id, editEntry!!.id)
+                vm.addCropEntry(live.id, entry)
+                vm.showMessage(tr(lang, "saved"))
+                editEntry = null
+                showEntry = false
+            }
+        ) {
+            if (entryError) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("KHAD" to tr(lang, "khad"), "PANI" to tr(lang, "pani"), "KHARCHA" to tr(lang, "kharcha"), "BIKRI" to tr(lang, "bikri"), "SPRAY" to tr(lang, "spray")).forEach { (k, l) ->
+                    val sel = kind == k
+                    OutlinedButton(
+                        onClick = { kind = k },
+                        modifier = Modifier.weight(1f),
+                        colors = if (sel) ButtonDefaults.outlinedButtonColors(
+                            containerColor = RefHeaderGreen, contentColor = MaterialTheme.colorScheme.onPrimary
+                        ) else ButtonDefaults.outlinedButtonColors()
+                    ) { Text(l, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val amt = amount.toLongOrNull() ?: 0L
-                    if (amt <= 0) { entryError = true; return@Button }
-                    entryError = false
-                    // No updateCropEntry exists: edit = delete old + add new with the same id.
-                    val entry = CropEntry(id = editEntry?.id ?: newId(), kind = kind, label = label.ifBlank { kind }, amount = amt, date = entryDate)
-                    if (editEntry != null) vm.deleteCropEntry(live.id, editEntry!!.id)
-                    vm.addCropEntry(live.id, entry)
-                    vm.showMessage(tr(lang, "saved"))
-                    editEntry = null
-                    showEntry = false
-                }) { Text(tr(lang, "save"), fontSize = 14.sp) }
-            },
-            dismissButton = { TextButton(onClick = { showEntry = false }) { Text(tr(lang, "cancel"), fontSize = 14.sp) } }
-        )
+            }
+            Field(tr(lang, "label"), label, { label = it })
+            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            DatePickerField(lang, tr(lang, "date"), entryDate) { entryDate = it }
+        }
     }
     if (showEdit) CropFormDialog(vm, lang, live, onDismiss = { showEdit = false })
     deleteEntryId?.let { id ->
