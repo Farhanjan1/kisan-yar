@@ -8,12 +8,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
-import pk.farmapp.R
 
 // VIP theme — colours taken from the user's own reference screenshots:
 // solid deep-green header (ref 01), bright-green dashboard card (ref 04),
@@ -65,33 +61,29 @@ fun headerGreen(theme: String): Color = when (theme) {
 }
 
 // ---------------------------------------------------------------------------
-// Typography (v6): Poppins for Latin text. Urdu glyphs fall back to the
-// system font per glyph — no Urdu asset font is bundled. Colours and the
-// rest of the design system are unchanged.
+// Typography: system default font for ALL text. The v6 merge forced
+// Poppins on every style, but Poppins has NO Urdu/Arabic glyphs — Urdu
+// then fell back to the system font glyph-by-glyph, which breaks joining
+// and renders Urdu wrong on the phone. With the system font the whole
+// Urdu string shapes correctly. The Poppins .ttf files stay in res/font
+// (unused, harmless) in case Latin display text ever wants them again.
 // ---------------------------------------------------------------------------
-private val PoppinsFamily = FontFamily(
-    Font(R.font.poppins_regular, FontWeight.Normal),
-    Font(R.font.poppins_medium, FontWeight.Medium),
-    Font(R.font.poppins_bold, FontWeight.Bold)
-)
-
-private fun farmTypography(family: FontFamily): Typography {
+private fun farmTypography(): Typography {
     val d = Typography()
-    fun TextStyle.f() = copy(fontFamily = family)
     return Typography(
-        displayLarge = d.displayLarge.f(), displayMedium = d.displayMedium.f(),
-        displaySmall = d.displaySmall.f(),
-        headlineLarge = d.headlineLarge.f(), headlineMedium = d.headlineMedium.f(),
-        headlineSmall = d.headlineSmall.f(),
-        titleLarge = d.titleLarge.copy(fontFamily = family, fontWeight = FontWeight.Bold),
-        titleMedium = d.titleMedium.copy(fontFamily = family, fontWeight = FontWeight.Medium),
-        titleSmall = d.titleSmall.f(),
+        displayLarge = d.displayLarge, displayMedium = d.displayMedium,
+        displaySmall = d.displaySmall,
+        headlineLarge = d.headlineLarge, headlineMedium = d.headlineMedium,
+        headlineSmall = d.headlineSmall,
+        titleLarge = d.titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMedium = d.titleMedium.copy(fontWeight = FontWeight.Medium),
+        titleSmall = d.titleSmall,
         // Unspecified line height: tall scripts (Urdu) and mixed font sizes never clip.
-        bodyLarge = d.bodyLarge.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
-        bodyMedium = d.bodyMedium.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
-        bodySmall = d.bodySmall.copy(fontFamily = family, lineHeight = TextUnit.Unspecified),
-        labelLarge = d.labelLarge.copy(fontFamily = family, fontWeight = FontWeight.Medium),
-        labelMedium = d.labelMedium.f(), labelSmall = d.labelSmall.f()
+        bodyLarge = d.bodyLarge.copy(lineHeight = TextUnit.Unspecified),
+        bodyMedium = d.bodyMedium.copy(lineHeight = TextUnit.Unspecified),
+        bodySmall = d.bodySmall.copy(lineHeight = TextUnit.Unspecified),
+        labelLarge = d.labelLarge.copy(fontWeight = FontWeight.Medium),
+        labelMedium = d.labelMedium, labelSmall = d.labelSmall
     )
 }
 
@@ -120,7 +112,7 @@ fun FarmAppTheme(
         surface = Color(0xFF1E1E1E),
         onSurface = Color.White
     )
-    val typography = remember { farmTypography(PoppinsFamily) }
+    val typography = remember { farmTypography() }
     MaterialTheme(
         colorScheme = if (darkTheme) darkColors else lightColors,
         typography = typography,
