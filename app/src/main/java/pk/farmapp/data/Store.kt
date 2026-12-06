@@ -43,13 +43,19 @@ data class AppState(
     val daily: List<DailyForecast> = emptyList(),
     val loadError: Boolean = false,
     val uiMessage: String? = null,
+    // #2: set when the last save() actually failed to write the file —
+    // the UI shows a "Save nahi hua" snackbar with a retry. Runtime flag
+    // only: stateToJson never writes it, so it is never persisted.
+    val saveFailed: Boolean = false,
     val loaded: Boolean = false
 ) {
     val totalKharcha: Long get() = crops.sumOf { it.kharcha } + tractor.sumOf { it.amount } + workers.sumOf { it.wage }
     val totalBikri: Long get() = crops.sumOf { it.bikri } + sales.sumOf { it.amount }
     val totalProfit: Long get() = totalBikri - totalKharcha
-    val udharDena: Long get() = udhar.sumOf { it.balance.coerceAtLeast(0) }
-    val udharLena: Long get() = udhar.sumOf { (-it.balance).coerceAtLeast(0) }
+    // #6: udhar totals are per ACTIVE farm (tractor/workers/sales stay
+    // global by MVP scope — see monthTotals in HomeScreens.kt).
+    val udharDena: Long get() = udhar.filter { it.farmId == settings.activeFarmId }.sumOf { it.balance.coerceAtLeast(0) }
+    val udharLena: Long get() = udhar.filter { it.farmId == settings.activeFarmId }.sumOf { (-it.balance).coerceAtLeast(0) }
 }
 
 class FarmViewModel(app: Application) : AndroidViewModel(app) {
@@ -156,7 +162,7 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Parse a full state JSON object on top of the current state. */
     private fun stateFromJson(o: JSONObject, base: AppState): AppState {
-        return base.copy(
+        val parsed = base.copy(
             crops = jsonList(o.optJSONArray("crops")) { Crop.fromJson(it) },
             udhar = jsonList(o.optJSONArray("udhar")) { UdharContact.fromJson(it) },
             tubewells = jsonList(o.optJSONArray("tubewells")) { Tubewell.fromJson(it) },
@@ -171,6 +177,25 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
             settings = if (o.has("settings")) Settings.fromJson(o.getJSONObject("settings")) else base.settings,
             loaded = true,
             loadError = false
+        )
+        // #6 migration: data saved before multi-farm has no farms list and
+        // no farmId on its records. Build one default farm from the saved
+        // farm name/location and attach every record to it — otherwise the
+        // farm filter would hide the user's whole history. A stale
+        // activeFarmId (farm deleted in another copy) is repaired too.
+        var st = parsed.settings
+        if (st.farms.isEmpty()) {
+            val f = Farm(name = st.farmName.ifBlank { "Meri Farm" }, village = st.village, lat = st.farmLat, lng = st.farmLng)
+            st = st.copy(farms = listOf(f), activeFarmId = f.id)
+        } else if (st.farms.none { it.id == st.activeFarmId }) {
+            st = st.copy(activeFarmId = st.farms.first().id)
+        }
+        val active = st.activeFarmId
+        return parsed.copy(
+            crops = parsed.crops.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it },
+            udhar = parsed.udhar.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it },
+            tubewells = parsed.tubewells.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it },
+            settings = st
         )
     }
 
@@ -194,17 +219,28 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Save current state to the encrypted file (offline-first, app-private storage).
      *  Writes are serialised with a Mutex (Minor 8) so rapid mutations cannot
-     *  complete out of order and lose newer writes. */
+     *  complete out of order and lose newer writes.
+     *  #2: a failed write now sets saveFailed (the UI shows a retry snackbar)
+     *  instead of failing silently while the UI already said "Saved". The
+     *  .bak copy runs OUTSIDE the main try — a .bak failure must not raise
+     *  a false save-failed alarm. #4: after every successful save the
+     *  reminder snapshot is refreshed so BootReceiver can re-arm alarms. */
     fun save() {
         viewModelScope.launch(Dispatchers.IO) {
             saveMutex.withLock {
+                val s = _state.value
+                var ok = true
                 try {
-                    val s = _state.value
                     writeEncrypted(stateToJson(s).toString())
-                    // Auto Backup setting: keep the local .bak copy refreshed
-                    // on every save (used to restore after corruption).
-                    if (s.settings.autoBackup) backupEncFile()
-                } catch (_: Exception) { }
+                    try { ReminderScheduler.persistSnapshot(getApplication<Application>(), s.reminders) } catch (_: Exception) { }
+                    _state.update { it.copy(saveFailed = false) }
+                } catch (_: Exception) {
+                    ok = false
+                    _state.update { it.copy(saveFailed = true) }
+                }
+                // .bak copy in its own try/catch (backupEncFile swallows its
+                // own errors too) — never part of the save success signal.
+                if (ok && s.settings.autoBackup) backupEncFile()
             }
         }
     }
@@ -229,6 +265,10 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
         return try {
             val o = JSONObject(text)
             _state.update { stateFromJson(o, it) }
+            // #4: an imported state carries its own reminders — re-arm them,
+            // or they sit in the list and never fire. Its own try/catch:
+            // a scheduler failure must not report the import as failed.
+            try { ReminderScheduler.rescheduleAll(getApplication<Application>(), _state.value.reminders) } catch (_: Exception) { }
             save(); true
         } catch (_: Exception) { false }
     }
@@ -257,6 +297,9 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
     /** Clear the corrupt-data flag (M15) once the user has seen the error. */
     fun clearLoadError() { _state.update { it.copy(loadError = false) } }
 
+    /** #2: clear the save-failed flag once the user has seen the warning. */
+    fun clearSaveFailed() { _state.update { it.copy(saveFailed = false) } }
+
     /** Restore from backup (M15): encrypted farm_data.enc.bak first, then the
      *  plaintext farm_data.json.bak. On success the data is re-saved encrypted
      *  and the error flag is cleared. Returns true on success. */
@@ -278,6 +321,9 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
             if (text == null) return false
             val o = JSONObject(text)
             _state.update { stateFromJson(o, it) }
+            // #4: same as import — the restored state brings its reminders.
+            // Own try/catch: a scheduler failure must not fail the restore.
+            try { ReminderScheduler.rescheduleAll(getApplication<Application>(), _state.value.reminders) } catch (_: Exception) { }
             save()
             true
         } catch (_: Exception) { false }
@@ -301,17 +347,59 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
     fun clearUiMessage() { _state.update { it.copy(uiMessage = null) } }
 
     // ---- mutations (every one persists) ----
-    fun upsertCrop(c: Crop) { _state.update { it.copy(crops = it.crops.filter { x -> x.id != c.id } + c) }; save() }
-    fun deleteCrop(id: String) { _state.update { it.copy(crops = it.crops.filter { x -> x.id != id }) }; save() }
+    fun upsertCrop(c: Crop) {
+        // #6: a record with no farm belongs to the active farm.
+        val withFarm = if (c.farmId.isBlank()) c.copy(farmId = _state.value.settings.activeFarmId) else c
+        val old = _state.value.crops.firstOrNull { it.id == withFarm.id }
+        _state.update { it.copy(crops = it.crops.filter { x -> x.id != withFarm.id } + withFarm) }
+        // #7: keep the harvest reminder in step with the katai date.
+        syncHarvestReminder(old, withFarm)
+        save()
+    }
+    fun deleteCrop(id: String) {
+        // #7: a deleted crop must not leave an orphan harvest alarm behind.
+        val app = getApplication<Application>()
+        _state.value.reminders.filter { it.cropId == id }.forEach { ReminderScheduler.cancel(app, it.id) }
+        _state.update { it.copy(crops = it.crops.filter { x -> x.id != id }, reminders = it.reminders.filter { it.cropId != id }) }
+        save()
+    }
+
+    /** #7: sync the linked harvest reminder with the crop's katai date.
+     *  Runs ONLY when the date actually changed: delete-then-create, so
+     *  an edit can never leave a duplicate or a stale alarm behind. The
+     *  old reminder's alarm is cancelled, not just its list entry — the
+     *  alarm lives in AlarmManager and would still fire otherwise.
+     *  NOTE: a name-only edit does not retitle the reminder (by design). */
+    private fun syncHarvestReminder(old: Crop?, crop: Crop) {
+        if (old?.harvestDate == crop.harvestDate) return
+        val app = getApplication<Application>()
+        _state.value.reminders.filter { it.cropId == crop.id }.forEach { ReminderScheduler.cancel(app, it.id) }
+        _state.update { s -> s.copy(reminders = s.reminders.filter { it.cropId != crop.id }) }
+        if (crop.harvestDate.isBlank()) return
+        val r = Reminder(
+            title = "${tr(_state.value.settings.language, "harvestReminder")}: ${crop.name}",
+            date = crop.harvestDate, time = "08:00", cropId = crop.id
+        )
+        _state.update { s -> s.copy(reminders = s.reminders.filter { it.id != r.id } + r) }
+        ReminderScheduler.schedule(app, r)
+    }
     fun addCropEntry(cropId: String, e: CropEntry) {
         _state.update { s -> s.copy(crops = s.crops.map { if (it.id == cropId) it.copy(entries = it.entries + e) else it }) }; save()
     }
     fun deleteCropEntry(cropId: String, entryId: String) {
         _state.update { s -> s.copy(crops = s.crops.map { if (it.id == cropId) it.copy(entries = it.entries.filter { e -> e.id != entryId }) else it }) }; save()
     }
-    fun upsertUdhar(c: UdharContact) { _state.update { it.copy(udhar = it.udhar.filter { x -> x.id != c.id } + c) }; save() }
+    fun upsertUdhar(c: UdharContact) {
+        // #6: a record with no farm belongs to the active farm.
+        val withFarm = if (c.farmId.isBlank()) c.copy(farmId = _state.value.settings.activeFarmId) else c
+        _state.update { it.copy(udhar = it.udhar.filter { x -> x.id != withFarm.id } + withFarm) }; save()
+    }
     fun deleteUdhar(id: String) { _state.update { it.copy(udhar = it.udhar.filter { x -> x.id != id }) }; save() }
-    fun upsertTubewell(t: Tubewell) { _state.update { it.copy(tubewells = it.tubewells.filter { x -> x.id != t.id } + t) }; save() }
+    fun upsertTubewell(t: Tubewell) {
+        // #6: a record with no farm belongs to the active farm.
+        val withFarm = if (t.farmId.isBlank()) t.copy(farmId = _state.value.settings.activeFarmId) else t
+        _state.update { it.copy(tubewells = it.tubewells.filter { x -> x.id != withFarm.id } + withFarm) }; save()
+    }
     fun deleteTubewell(id: String) { _state.update { it.copy(tubewells = it.tubewells.filter { x -> x.id != id }) }; save() }
     fun upsertReminder(r: Reminder) { _state.update { it.copy(reminders = it.reminders.filter { x -> x.id != r.id } + r) }; save() }
     fun deleteReminder(id: String) { _state.update { it.copy(reminders = it.reminders.filter { x -> x.id != id }) }; save() }
@@ -334,26 +422,115 @@ class FarmViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteMandi(id: String) { _state.update { it.copy(mandi = it.mandi.filter { x -> x.id != id }) }; save() }
     fun updateSettings(s: Settings) {
         val old = _state.value.settings
-        _state.update { it.copy(settings = s) }; save()
+        // #6: keep the active Farm in step with the single-farm fields the
+        // older screens still write (farmName/village/farmLat/farmLng) —
+        // the farms list is the source of truth, these are its mirror.
+        _state.update { it.copy(settings = s.syncActiveFarm()) }; save()
         if (s.farmLat != old.farmLat || s.farmLng != old.farmLng) refreshLocationData()
+    }
+
+    /** #6: mirror the single-farm fields (farmName/village/farmLat/farmLng)
+     *  into the ACTIVE Farm entry, so the farms list and the older screens
+     *  (profile edit, location save) never disagree. No-op when the active
+     *  farm already matches. */
+    private fun Settings.syncActiveFarm(): Settings {
+        if (farms.isEmpty() || activeFarmId.isBlank()) return this
+        return copy(farms = farms.map { f ->
+            if (f.id == activeFarmId) f.copy(name = farmName, village = village, lat = farmLat, lng = farmLng) else f
+        })
+    }
+
+    // ---- farms (multi-farm, #6) ----
+    fun setActiveFarm(id: String) {
+        if (_state.value.settings.farms.none { it.id == id }) return
+        val f = _state.value.settings.farms.first { it.id == id }
+        // Switching farms also switches the mirrored single-farm fields,
+        // so the header/weather/location all follow the active farm.
+        _state.update { it.copy(settings = it.settings.copy(activeFarmId = id, farmName = f.name, village = f.village, farmLat = f.lat, farmLng = f.lng)) }
+        save()
+        refreshLocationData()
+    }
+
+    fun upsertFarm(f: Farm) {
+        _state.update { s ->
+            val farms = s.settings.farms.filter { it.id != f.id } + f
+            val active = if (s.settings.activeFarmId.isBlank()) f.id else s.settings.activeFarmId
+            var st = s.settings.copy(farms = farms, activeFarmId = active)
+            if (f.id == active) st = st.copy(farmName = f.name, village = f.village, farmLat = f.lat, farmLng = f.lng)
+            // TEACHER FIX: records saved while farms was empty (fresh install
+            // or corrupt-file first session) carry a blank farmId — attach
+            // them to the active farm, or adding the first farm hides them
+            // from every list until the next restart (migration only runs
+            // on load). Idempotent: after migration no blank farmId exists.
+            s.copy(
+                settings = st,
+                crops = s.crops.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it },
+                udhar = s.udhar.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it },
+                tubewells = s.tubewells.map { if (it.farmId.isBlank()) it.copy(farmId = active) else it }
+            )
+        }
+        save()
+    }
+
+    /** #6: delete a farm. moveToId != null moves its crops/udhar/tubewells
+     *  to that farm; null deletes them with the farm. The UI hides delete
+     *  for the last farm, so farms never becomes empty through this call. */
+    fun deleteFarm(id: String, moveToId: String?) {
+        _state.update { s ->
+            var next = s
+            if (moveToId != null) {
+                next = next.copy(
+                    crops = next.crops.map { if (it.farmId == id) it.copy(farmId = moveToId) else it },
+                    udhar = next.udhar.map { if (it.farmId == id) it.copy(farmId = moveToId) else it },
+                    tubewells = next.tubewells.map { if (it.farmId == id) it.copy(farmId = moveToId) else it }
+                )
+            } else {
+                next = next.copy(
+                    crops = next.crops.filter { it.farmId != id },
+                    udhar = next.udhar.filter { it.farmId != id },
+                    tubewells = next.tubewells.filter { it.farmId != id }
+                )
+            }
+            val farms = next.settings.farms.filter { it.id != id }
+            var st = next.settings.copy(farms = farms)
+            if (st.activeFarmId == id) {
+                val first = farms.firstOrNull()
+                st = st.copy(
+                    activeFarmId = first?.id ?: "",
+                    farmName = first?.name ?: st.farmName,
+                    village = first?.village ?: st.village,
+                    farmLat = first?.lat ?: st.farmLat,
+                    farmLng = first?.lng ?: st.farmLng
+                )
+            }
+            next.copy(settings = st)
+        }
+        save()
     }
 
     /** Welcome screen (v6): first-run setup — save the farmer's name/farm and never show it again. */
     fun completeOnboarding(name: String, farm: String) {
         val st = _state.value.settings
-        updateSettings(st.copy(farmerName = name.ifBlank { "Kisan" }, farmName = farm, onboarded = true))
+        // #6: blank farm keeps the saved name — otherwise syncActiveFarm
+        // would rename the default farm to "".
+        updateSettings(st.copy(farmerName = name.ifBlank { "Kisan" }, farmName = farm.ifBlank { st.farmName }, onboarded = true))
     }
 
     /** Welcome screen (v6): let the farmer look around with sample data first. */
     fun loadDemo(name: String, farm: String) {
         val seed = seedAppState()
-        val st = _state.value.settings
+        // NOTE: settings come from the SEED (not the current state) — the
+        // seed's crops carry the seed farm's id, so the settings must carry
+        // the same farm or the farm filter would hide every seeded row.
+        // #6: the typed farm name also renames the default farm, so the
+        // farms list and the header never disagree.
+        val newSettings = seed.settings.copy(
+            onboarded = true,
+            farmerName = name.ifBlank { seed.settings.farmerName },
+            farmName = farm.ifBlank { seed.settings.farmName }
+        ).syncActiveFarm()
         _state.value = seed.copy(
-            settings = st.copy(
-                onboarded = true,
-                farmerName = name.ifBlank { seed.settings.farmerName },
-                farmName = farm.ifBlank { seed.settings.farmName }
-            ),
+            settings = newSettings,
             loaded = true
         )
         // TEACHER FIX: v6's loadDemo ended with ReminderScheduler.rescheduleAll,

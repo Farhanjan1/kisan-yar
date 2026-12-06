@@ -13,7 +13,7 @@ private val UR = mapOf(
     "profile" to "پروفائل", "farmName" to "فارم کا نام", "farmerName" to "کسان کا نام",
     "phone" to "فون نمبر", "village" to "گاؤں / شہر",
     "save" to "سیو کریں", "delete" to "ڈیلیٹ کریں", "edit" to "ایڈٹ کریں", "emptyHint" to "نیا شامل کرنے کے لیے + دبائیں",
-    "cancel" to "منسوخ کریں", "add" to "ایڈ کریں", "search" to "تلاش کریں",
+    "cancel" to "منسوخ کریں", "add" to "ایڈ کریں", "search" to "تلاش کریں", "all" to "سب",
     "totalProfit" to "کل منافع", "totalExpense" to "کل خرچہ", "totalSales" to "کل فروخت",
     "name" to "نام", "date" to "تاریخ", "photo" to "فوٹو",
     "khad" to "کھاد", "pani" to "پانی", "kharcha" to "خرچہ", "bikri" to "فروخت",
@@ -108,7 +108,21 @@ private val UR = mapOf(
     "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
     "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
     "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
-    "later" to "بعد میں"
+    "later" to "بعد میں",
+    // #2/#3: save/restore fail warnings.
+    "saveFailed" to "سیو نہیں ہوا — دوبارہ کوشش کریں", "retry" to "دوبارہ",
+    "restoreDone" to "بیک اپ واپس آ گیا", "restoreFailed" to "بیک اپ واپس نہیں آیا — فائل خراب ہے",
+    // #7: harvest reminder.
+    "harvestDate" to "کٹائی کی تاریخ", "harvestReminder" to "کٹائی",
+    // #6: multi-farm.
+    "farms" to "میری زمینیں / فارمز", "farm" to "فارم", "switchFarm" to "فارم بدلیں",
+    "addFarm" to "نئی فارم شامل کریں", "moveData" to "دوسری فارم میں منتقل کریں",
+    "deleteWithData" to "ڈیٹا سمیت ڈیلیٹ کریں",
+    "deleteFarmHint" to "اس فارم کا ڈیٹا کیا کریں؟ کسی دوسری فارم میں منتقل کریں یا ڈیٹا سمیت ڈیلیٹ کریں۔",
+    // #8: map.
+    "openMap" to "نقشہ کھولیں", "noInternetMap" to "انٹرنیٹ نہیں — نقشہ نہیں کھل سکتا",
+    "myLocation" to "میری لوکیشن", "locationNotFound" to "لوکیشن نہیں ملی — GPS آن کر کے باہر جائیں",
+    "noLocationSaved" to "پہلے لوکیشن سیو کریں", "clear" to "صاف کریں"
 )
 
 private val PA = mapOf(
@@ -118,7 +132,7 @@ private val PA = mapOf(
     "profile" to "پروفائل", "farmName" to "فارم دا ناں", "farmerName" to "کسان دا ناں",
     "phone" to "فون نمبر", "village" to "پنڈ / شہر",
     "save" to "سیو کرو", "delete" to "ڈیلیٹ کرو", "edit" to "ایڈٹ کرو", "emptyHint" to "نواں شامل کرن لئی + دباؤ",
-    "cancel" to "منسوخ کرو", "add" to "ایڈ کرو", "search" to "لبھو",
+    "cancel" to "منسوخ کرو", "add" to "ایڈ کرو", "search" to "لبھو", "all" to "سارے",
     "totalProfit" to "کل منافع", "totalExpense" to "کل خرچہ", "totalSales" to "کل ویچ",
     "name" to "ناں", "date" to "تاریخ", "photo" to "فوٹو",
     "khad" to "کھاد", "pani" to "پانی", "kharcha" to "خرچہ", "bikri" to "ویچ",
@@ -225,7 +239,21 @@ private val PA = mapOf(
     "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
     "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
     "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
-    "later" to "بعد میں"
+    "later" to "بعد میں",
+    // #2/#3: save/restore fail warnings.
+    "saveFailed" to "سیو نہیں ہویا — دوبارہ کوشش کرو", "retry" to "دوبارہ",
+    "restoreDone" to "بیک اپ واپس آ گیا", "restoreFailed" to "بیک اپ واپس نہیں آیا — فائل خراب ہے",
+    // #7: harvest reminder.
+    "harvestDate" to "کٹائی دی تاریخ", "harvestReminder" to "کٹائی",
+    // #6: multi-farm.
+    "farms" to "میریاں زمیناں / فارم", "farm" to "فارم", "switchFarm" to "فارم بدلو",
+    "addFarm" to "نواں فارم شامل کرو", "moveData" to "دوجے فارم وچ منتقل کرو",
+    "deleteWithData" to "ڈیٹا سمیت ڈیلیٹ کرو",
+    "deleteFarmHint" to "ایس فارم دا ڈیٹا کی کرو؟ کسے دوجے فارم وچ منتقل کرو یا ڈیٹا سمیت ڈیلیٹ کرو۔",
+    // #8: map.
+    "openMap" to "نقشہ کھولو", "noInternetMap" to "انٹرنیٹ نہیں — نقشہ نہیں کھل سکدا",
+    "myLocation" to "میری لوکیشن", "locationNotFound" to "لوکیشن نہیں ملی — GPS آن کر کے باہر جاؤ",
+    "noLocationSaved" to "پہلاں لوکیشن سیو کرو", "clear" to "صاف کرو"
 )
 
 private val SK = mapOf(
@@ -235,7 +263,7 @@ private val SK = mapOf(
     "profile" to "پروفائل", "farmName" to "فارم دا ناں", "farmerName" to "کسان دا ناں",
     "phone" to "فون نمبر", "village" to "ڳوٹھ / شہر",
     "save" to "سیو کرو", "delete" to "ڈیلیٹ کرو", "edit" to "ایڈٹ کرو", "emptyHint" to "نواں شامل کرݨ کیتے + دباؤ",
-    "cancel" to "منسوخ کرو", "add" to "ایڈ کرو", "search" to "ڳولو",
+    "cancel" to "منسوخ کرو", "add" to "ایڈ کرو", "search" to "ڳولو", "all" to "سارے",
     "totalProfit" to "کل منافع", "totalExpense" to "کل خرچہ", "totalSales" to "کل وِکر",
     "name" to "ناں", "date" to "تاریخ", "photo" to "فوٹو",
     "khad" to "کھاد", "pani" to "پاݨی", "kharcha" to "خرچہ", "bikri" to "وِکر",
@@ -342,7 +370,21 @@ private val SK = mapOf(
     "updateAvailable" to "نیا ورژن دستیاب ہے", "appUpToDate" to "آپ کا ورژن تازہ ترین ہے",
     "updateCheckFailed" to "چیک نہیں ہوا — دوبارہ کوشش کریں", "updateNow" to "اپڈیٹ کریں", "downloadingUpdate" to "ڈاؤن لوڈ ہو رہا ہے...",
     "allowInstallUnknown" to "پہلے 'نامعلوم ایپس انسٹال کریں' کی اجازت دیں، پھر دوبارہ اپڈیٹ دبائیں",
-    "later" to "بعد میں"
+    "later" to "بعد میں",
+    // #2/#3: save/restore fail warnings.
+    "saveFailed" to "سیو نئیں تھیا — دوبارہ کوشش کرو", "retry" to "دوبارہ",
+    "restoreDone" to "بیک اپ واپس آ گیا", "restoreFailed" to "بیک اپ واپس نئیں آیا — فائل خراب ہے",
+    // #7: harvest reminder.
+    "harvestDate" to "کٹائی دی تاریخ", "harvestReminder" to "کٹائی",
+    // #6: multi-farm.
+    "farms" to "میریاں زمیناں / فارم", "farm" to "فارم", "switchFarm" to "فارم بدلو",
+    "addFarm" to "نواں فارم شامل کرو", "moveData" to "ڈوجھے فارم وچ منتقل کرو",
+    "deleteWithData" to "ڈیٹا سمیت ڈیلیٹ کرو",
+    "deleteFarmHint" to "ایں فارم دا ڈیٹا کیا کرو؟ کہیں ڈوجھے فارم وچ منتقل کرو یا ڈیٹا سمیت ڈیلیٹ کرو۔",
+    // #8: map.
+    "openMap" to "نقشہ کھولو", "noInternetMap" to "انٹرنیٹ نئیں — نقشہ نئیں کھل سگدا",
+    "myLocation" to "میری لوکیشن", "locationNotFound" to "لوکیشن نئیں ملی — GPS آن کر کے باہر ونجو",
+    "noLocationSaved" to "پہلاں لوکیشن سیو کرو", "clear" to "صاف کرو"
 )
 
 private val RU = mapOf(
@@ -352,7 +394,7 @@ private val RU = mapOf(
     "profile" to "Profile", "farmName" to "Farm ka Naam", "farmerName" to "Kisan ka Naam",
     "phone" to "Phone Number", "village" to "Gaon / Sheher",
     "save" to "Save Karein", "delete" to "Delete Karein", "edit" to "Edit Karein", "emptyHint" to "Naya add karne ke liye + dabayen",
-    "cancel" to "Cancel Karein", "add" to "Add Karein", "search" to "Talash Karein",
+    "cancel" to "Cancel Karein", "add" to "Add Karein", "search" to "Talash Karein", "all" to "All",
     "totalProfit" to "Kul Munafa", "totalExpense" to "Kul Kharcha", "totalSales" to "Kul Farokht",
     "name" to "Naam", "date" to "Tareekh", "photo" to "Photo",
     "khad" to "Khad", "pani" to "Pani", "kharcha" to "Kharcha", "bikri" to "Bikri",
@@ -447,5 +489,19 @@ private val RU = mapOf(
     "updateAvailable" to "New version available", "appUpToDate" to "Your version is up to date",
     "updateCheckFailed" to "Check failed — try again", "updateNow" to "Update Now", "downloadingUpdate" to "Downloading...",
     "allowInstallUnknown" to "Allow 'Install unknown apps' first, then tap Update again",
-    "later" to "Later"
+    "later" to "Later",
+    // #2/#3: save/restore fail warnings.
+    "saveFailed" to "Save nahi hua — dobara koshish karein", "retry" to "Dobara",
+    "restoreDone" to "Backup wapas aa gaya", "restoreFailed" to "Backup wapas nahi aaya — file kharab hai",
+    // #7: harvest reminder.
+    "harvestDate" to "Katai ki tareekh", "harvestReminder" to "Katai",
+    // #6: multi-farm.
+    "farms" to "Meri Zameenein / Farms", "farm" to "Farm", "switchFarm" to "Farm Badlein",
+    "addFarm" to "Nayi Farm Add Karein", "moveData" to "Doosri farm mein muntaqil karein",
+    "deleteWithData" to "Data samet delete karein",
+    "deleteFarmHint" to "Is farm ka data kya karein? Kisi doosri farm mein muntaqil karein ya data samet delete karein.",
+    // #8: map.
+    "openMap" to "Naqsha Kholein", "noInternetMap" to "Internet nahi — map nahi khul sakta",
+    "myLocation" to "Meri Location", "locationNotFound" to "Location nahi mili — GPS on karke bahar jayein",
+    "noLocationSaved" to "Pehle location save karein", "clear" to "Saaf Karein"
 )

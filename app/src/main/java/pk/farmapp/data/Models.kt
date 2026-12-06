@@ -43,6 +43,23 @@ fun pkr(amount: Long): String {
     return "Rs " + (if (neg) "-" else "") + out.reverse().toString()
 }
 
+/**
+ * WhatsApp-style short date: ISO "yyyy-MM-dd" (how Crop.date is stored)
+ * shown as "dd/MM/yyyy" — exactly the format WhatsApp shows for older
+ * chats (e.g. "25/11/2026" in the user's screenshot). Falls back to the
+ * raw string if it is not a parseable date. Display-only, no data change.
+ */
+fun waDate(iso: String): String {
+    return try {
+        // Strict parse: lenient SimpleDateFormat would silently roll
+        // garbage like "2026-13-01" into a wrong date instead of
+        // falling back to the raw string.
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+        val parsed = parser.parse(iso) ?: return iso
+        SimpleDateFormat("dd/MM/yyyy", Locale.US).format(parsed)
+    } catch (_: Exception) { iso }
+}
+
 data class CropEntry(
     val id: String = newId(),
     val kind: String = "KHARCHA", // KHAD, PANI, KHARCHA, BIKRI, SPRAY
@@ -77,7 +94,12 @@ data class Crop(
     val partnerName: String = "",
     val partnerPhone: String = "",
     val partnerPct: Int = 0, // 0, 25, 50, 75, 100
-    val entries: List<CropEntry> = emptyList()
+    val entries: List<CropEntry> = emptyList(),
+    // #6 multi-farm: which farm this crop belongs to ("" = pre-multi-farm
+    // data; stateFromJson migrates those to the default farm).
+    val farmId: String = "",
+    // #7 harvest reminder: katai ki tareekh ("" = none — no reminder).
+    val harvestDate: String = ""
 ) {
     val kharcha: Long get() = entries.filter { it.kind != "BIKRI" }.sumOf { it.amount }
     val bikri: Long get() = entries.filter { it.kind == "BIKRI" }.sumOf { it.amount }
@@ -100,6 +122,7 @@ data class Crop(
         put("photoUri", photoUri)
         put("partnerName", partnerName); put("partnerPhone", partnerPhone)
         put("partnerPct", partnerPct)
+        put("farmId", farmId); put("harvestDate", harvestDate)
         put("entries", JSONArray().apply { entries.forEach { put(it.toJson()) } })
     }
     companion object {
@@ -115,7 +138,10 @@ data class Crop(
                 o.optDouble("soldKg", 0.0), o.optLong("ratePerKg", 0),
                 o.optString("photoUri", ""),
                 o.optString("partnerName", ""), o.optString("partnerPhone", ""),
-                o.optInt("partnerPct", 0), list
+                o.optInt("partnerPct", 0), list,
+                // optString defaults: old saved JSON has no such keys —
+                // stateFromJson migrates "" farmId to the default farm.
+                o.optString("farmId", ""), o.optString("harvestDate", "")
             )
         }
     }
@@ -134,11 +160,15 @@ data class Crop(
  * every seeded row exactly like on user-entered rows.
  */
 fun seedAppState(): AppState {
+    // #6 multi-farm: the seeded demo data belongs to one default farm,
+    // so the farm filter never hides it on a fresh install.
+    val defaultFarm = Farm(name = "Ali Farm", village = "Kasur, Punjab")
     val tomato = Crop(
         name = "Tomato", variety = "Cherry Tomato", date = daysAgo(20),
         plot = "Plot B-3", quantity = "45 crates", profitPct = 12,
         soldKg = 25.0, ratePerKg = 290,
         partnerName = "Ahmed Khan", partnerPhone = "+92 300 1234567", partnerPct = 50,
+        farmId = defaultFarm.id,
         entries = listOf(
             CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2400, date = daysAgo(20)),
             CropEntry(kind = "PANI", label = "Water", amount = 1200, date = daysAgo(12)),
@@ -148,7 +178,7 @@ fun seedAppState(): AppState {
     )
     val onion = Crop(
         name = "Onion", date = daysAgo(12), quantity = "30 bags", profitPct = 5,
-        soldKg = 25.0, ratePerKg = 152,
+        soldKg = 25.0, ratePerKg = 152, farmId = defaultFarm.id,
         entries = listOf(
             CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1000, date = daysAgo(12)),
             CropEntry(kind = "PANI", label = "Water", amount = 500, date = daysAgo(8)),
@@ -158,6 +188,7 @@ fun seedAppState(): AppState {
     )
     val wheat = Crop(
         name = "Wheat", date = daysAgo(20), quantity = "20 maunds", profitPct = 18,
+        farmId = defaultFarm.id,
         entries = listOf(
             CropEntry(kind = "KHAD", label = "Fertilizer", amount = 2000, date = daysAgo(20)),
             CropEntry(kind = "PANI", label = "Water", amount = 1000, date = daysAgo(15)),
@@ -167,7 +198,7 @@ fun seedAppState(): AppState {
     )
     val potato = Crop(
         name = "Potato", date = daysAgo(12), quantity = "30 kg", profitPct = 8,
-        soldKg = 30.0, ratePerKg = 153,
+        soldKg = 30.0, ratePerKg = 153, farmId = defaultFarm.id,
         entries = listOf(
             CropEntry(kind = "KHAD", label = "Fertilizer", amount = 1200, date = daysAgo(12)),
             CropEntry(kind = "PANI", label = "Water", amount = 600, date = daysAgo(8)),
@@ -179,19 +210,19 @@ fun seedAppState(): AppState {
         crops = listOf(tomato, onion, wheat, potato),
         udhar = listOf(
             UdharContact(
-                name = "Ahmed Khan", phone = "+92 300 1234567",
+                name = "Ahmed Khan", phone = "+92 300 1234567", farmId = defaultFarm.id,
                 tx = listOf(
                     UdharTx(type = "DIYA", amount = 5000, date = daysAgo(5), note = "Khad"),
                     UdharTx(type = "LIYA", amount = 2000, date = daysAgo(2), note = "Wapsi")
                 )
             ),
             UdharContact(
-                name = "Ali Raza", phone = "+92 321 7654321",
+                name = "Ali Raza", phone = "+92 321 7654321", farmId = defaultFarm.id,
                 tx = listOf(UdharTx(type = "DIYA", amount = 10000, date = daysAgo(3)))
             )
         ),
         tubewells = listOf(
-            Tubewell(customer = "Ch. Ahmed", ratePerHour = 1000, startDate = daysAgo(1), startTime = "10:00", endDate = daysAgo(1), endTime = "13:30")
+            Tubewell(customer = "Ch. Ahmed", ratePerHour = 1000, startDate = daysAgo(1), startTime = "10:00", endDate = daysAgo(1), endTime = "13:30", farmId = defaultFarm.id)
         ),
         reminders = listOf(
             Reminder(title = "Tamatar ko pani dein", date = todayStr(), time = "08:00"),
@@ -206,6 +237,7 @@ fun seedAppState(): AppState {
             farmerName = "Muhammad Ali", farmName = "Ali Farm",
             village = "Kasur, Punjab", phone = "+92 300 1234567",
             language = "ur", theme = "green",
+            farms = listOf(defaultFarm), activeFarmId = defaultFarm.id,
             // Fresh install only: the welcome screen shows until setup is done.
             onboarded = false
         ),
@@ -236,7 +268,9 @@ data class UdharContact(
     val id: String = newId(),
     val name: String = "",
     val phone: String = "",
-    val tx: List<UdharTx> = emptyList()
+    val tx: List<UdharTx> = emptyList(),
+    // #6 multi-farm: which farm this contact belongs to ("" = pre-multi-farm data).
+    val farmId: String = ""
 ) {
     val diya: Long get() = tx.filter { it.type == "DIYA" }.sumOf { it.amount }
     val liya: Long get() = tx.filter { it.type == "LIYA" }.sumOf { it.amount }
@@ -244,6 +278,7 @@ data class UdharContact(
     fun toJson() = JSONObject().apply {
         put("id", id); put("name", name); put("phone", phone)
         put("tx", JSONArray().apply { tx.forEach { put(it.toJson()) } })
+        put("farmId", farmId)
     }
     companion object {
         fun fromJson(o: JSONObject): UdharContact {
@@ -251,7 +286,7 @@ data class UdharContact(
             val list = mutableListOf<UdharTx>()
             for (i in 0 until arr.length()) list.add(UdharTx.fromJson(arr.getJSONObject(i)))
             return UdharContact(o.optString("id", newId()), o.optString("name", ""),
-                o.optString("phone", ""), list)
+                o.optString("phone", ""), list, o.optString("farmId", ""))
         }
     }
 }
@@ -263,7 +298,9 @@ data class Tubewell(
     val startDate: String = todayStr(),
     val startTime: String = "10:00",
     val endDate: String = todayStr(),
-    val endTime: String = "11:00"
+    val endTime: String = "11:00",
+    // #6 multi-farm: which farm this entry belongs to ("" = pre-multi-farm data).
+    val farmId: String = ""
 ) {
     /** Hours between start and end, as a decimal. */
     val hours: Double get() {
@@ -279,13 +316,14 @@ data class Tubewell(
         put("id", id); put("customer", customer); put("ratePerHour", ratePerHour)
         put("startDate", startDate); put("startTime", startTime)
         put("endDate", endDate); put("endTime", endTime)
+        put("farmId", farmId)
     }
     companion object {
         fun fromJson(o: JSONObject) = Tubewell(
             o.optString("id", newId()), o.optString("customer", ""),
             o.optLong("ratePerHour", 0), o.optString("startDate", todayStr()),
             o.optString("startTime", "10:00"), o.optString("endDate", todayStr()),
-            o.optString("endTime", "11:00")
+            o.optString("endTime", "11:00"), o.optString("farmId", "")
         )
     }
 }
@@ -295,17 +333,20 @@ data class Reminder(
     val title: String = "",
     val date: String = todayStr(),
     val time: String = "08:00",
-    val done: Boolean = false
+    val done: Boolean = false,
+    // #7 harvest reminder: the crop this reminder belongs to ("" = a plain
+    // hand-made reminder, not linked to any crop).
+    val cropId: String = ""
 ) {
     fun toJson() = JSONObject().apply {
         put("id", id); put("title", title); put("date", date)
-        put("time", time); put("done", done)
+        put("time", time); put("done", done); put("cropId", cropId)
     }
     companion object {
         fun fromJson(o: JSONObject) = Reminder(
             o.optString("id", newId()), o.optString("title", ""),
             o.optString("date", todayStr()), o.optString("time", "08:00"),
-            o.optBoolean("done", false)
+            o.optBoolean("done", false), o.optString("cropId", "")
         )
     }
 }
@@ -343,6 +384,31 @@ data class FamilyMember(val id: String = newId(), val name: String = "", val rol
 data class MandiRate(val id: String = newId(), val crop: String = "", val rate: Long = 0, val date: String = todayStr()) {
     fun toJson() = JSONObject().apply { put("id", id); put("crop", crop); put("rate", rate); put("date", date) }
     companion object { fun fromJson(o: JSONObject) = MandiRate(o.optString("id", newId()), o.optString("crop", ""), o.optLong("rate", 0), o.optString("date", todayStr())) }
+}
+
+/** #6 multi-farm (MVP): one farm = one name/village/location. The id is a
+ *  stable UUID (never the name) — it is also the partition key if Firebase
+ *  sync ever lands. lat/lng mirror Settings.farmLat/farmLng for the
+ *  ACTIVE farm; Settings.syncActiveFarm() keeps the two in step. */
+data class Farm(
+    val id: String = newId(),
+    val name: String = "",
+    val village: String = "",
+    val lat: Double = 0.0,
+    val lng: Double = 0.0,
+    val photoUri: String = ""
+) {
+    fun toJson() = JSONObject().apply {
+        put("id", id); put("name", name); put("village", village)
+        put("lat", lat); put("lng", lng); put("photoUri", photoUri)
+    }
+    companion object {
+        fun fromJson(o: JSONObject) = Farm(
+            o.optString("id", newId()), o.optString("name", ""),
+            o.optString("village", ""), o.optDouble("lat", 0.0),
+            o.optDouble("lng", 0.0), o.optString("photoUri", "")
+        )
+    }
 }
 
 data class Settings(
@@ -383,13 +449,19 @@ data class Settings(
     // build 71): applies to EVERY card/list screen — Sabziyan, Udhar Khata
     // and all others. cardSize: "small" / "normal" / "large".
     // cardsPerRow: how many cards show in one row: 1 / 2 / 3 / 4 / 5 / 10.
+    // Default 1: lists open as flat WhatsApp-style rows; the user can
+    // still pick 2/3/4/5/10 in Settings whenever they want the grid back.
     val cardSize: String = "normal",
-    val cardsPerRow: Int = 2,
+    val cardsPerRow: Int = 1,
     // Onboarding (v6 welcome screen): true once the farmer finished the
     // first-run setup. Default TRUE so existing users (whose saved JSON has
     // no such key) never see the welcome screen; seedAppState() sets it
     // FALSE so only a truly fresh install sees it.
-    val onboarded: Boolean = true
+    val onboarded: Boolean = true,
+    // #6 multi-farm: the farms list + which one is active. Old saved JSON
+    // has no such keys — stateFromJson migrates it to one default farm.
+    val farms: List<Farm> = emptyList(),
+    val activeFarmId: String = ""
 ) {
     fun toJson() = JSONObject().apply {
         put("farmerName", farmerName); put("farmName", farmName); put("phone", phone)
@@ -402,9 +474,18 @@ data class Settings(
         put("splashLogoSize", splashLogoSize.toDouble()); put("splashDurationMs", splashDurationMs)
         put("cardSize", cardSize); put("cardsPerRow", cardsPerRow)
         put("onboarded", onboarded)
+        put("farms", JSONArray().apply { farms.forEach { put(it.toJson()) } })
+        put("activeFarmId", activeFarmId)
     }
     companion object {
-        fun fromJson(o: JSONObject) = Settings(
+        fun fromJson(o: JSONObject): Settings {
+            // #6: farms array (old JSON has none — emptyList, migrated later).
+            val farms = mutableListOf<Farm>()
+            val arr = o.optJSONArray("farms")
+            if (arr != null) for (i in 0 until arr.length()) {
+                try { farms.add(Farm.fromJson(arr.getJSONObject(i))) } catch (_: Exception) { }
+            }
+            return Settings(
             o.optString("farmerName", ""), o.optString("farmName", ""),
             o.optString("phone", ""), o.optString("village", ""),
             o.optString("language", "ur"), o.optString("theme", "green"),
@@ -422,15 +503,18 @@ data class Settings(
             o.optDouble("splashLogoSize", 0.8).toFloat().coerceIn(0.4f, 1.0f),
             o.optInt("splashDurationMs", 1800).coerceIn(500, 5000),
             // cardSize: unknown saved value falls back to "normal".
-            // cardsPerRow: only 1/2/3/4/5/10 are valid; anything else → 2.
+            // cardsPerRow: only 1/2/3/4/5/10 are valid; anything else → 1.
             // TEACHER FIX: 1 added — the old single-column full-width view
             // was the app's look before this round and must stay reachable.
             o.optString("cardSize", "normal").takeIf { it in listOf("small", "normal", "large") } ?: "normal",
-            o.optInt("cardsPerRow", 2).let { v -> if (v in listOf(1, 2, 3, 4, 5, 10)) v else 2 },
+            o.optInt("cardsPerRow", 1).let { v -> if (v in listOf(1, 2, 3, 4, 5, 10)) v else 1 },
             // Migration: JSON saved before onboarding existed has no key —
             // those users already set the app up, so default TRUE.
-            o.optBoolean("onboarded", true)
-        )
+            o.optBoolean("onboarded", true),
+            farms,
+            o.optString("activeFarmId", "")
+            )
+        }
     }
 }
 
