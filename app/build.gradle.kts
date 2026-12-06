@@ -97,6 +97,9 @@ dependencies {
     // implementation("com.google.firebase:firebase-firestore-ktx")
     // implementation("com.google.firebase:firebase-storage-ktx")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    // In-app map (osmdroid / OpenStreetMap 6.1.20 — free, no API key, no
+    // billing; repo archived Nov 2024, so no future updates are expected).
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
     testImplementation("junit:junit:4.13.2")
     // SQLCipher (encrypted local DB) — added when Room schema is finalised
     // implementation("net.zetetic:sqlcipher-android:4.5.4")
