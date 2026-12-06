@@ -8,7 +8,9 @@ import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,13 +26,16 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Icon
@@ -54,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,6 +72,7 @@ import pk.farmapp.data.newId
 import pk.farmapp.data.pkr
 import pk.farmapp.data.todayStr
 import pk.farmapp.data.tr
+import pk.farmapp.data.waDate
 import pk.farmapp.ui.theme.FarmGreen
 import pk.farmapp.ui.theme.RefDarkText
 import pk.farmapp.ui.theme.RefError
@@ -76,9 +83,9 @@ import pk.farmapp.ui.theme.RefProfitPillBg
 import pk.farmapp.ui.theme.RefProfitText
 
 /**
- * Sabziyan list, screenshot 01 (Ch. Ahmed Farm): solid green profile
- * header, pill tabs, "Sabziyan • N items" + "This Month" chip, photo
- * cards with harvested line + green profit pill.
+ * Sabziyan list, WhatsApp-style (user's own screenshot): white header,
+ * pill tabs, always-visible search pill + [All] / [This Month] chips,
+ * flat rows with circular avatar, date top-right, profit below.
  */
 @Composable
 fun CropListScreen(
@@ -89,7 +96,11 @@ fun CropListScreen(
     onOpen: (String) -> Unit,
     onOpenUdhar: (String) -> Unit,
     onOpenTubewell: () -> Unit = {},
-    autoOpenAdd: Boolean = false
+    autoOpenAdd: Boolean = false,
+    // TEACHER FIX: the header menu icon used to be wired to an empty
+    // lambda (a visible button that did nothing). It now opens the More
+    // hub — the app's real menu destination.
+    onMenu: (() -> Unit)? = null
 ) {
     val state by vm.state.collectAsState()
     var showAdd by remember(autoOpenAdd) { mutableStateOf(autoOpenAdd) }
@@ -100,20 +111,17 @@ fun CropListScreen(
     }
     var query by remember { mutableStateOf("") }
     var deleteId by remember { mutableStateOf<String?>(null) }
-    var searchOpen by remember { mutableStateOf(false) }
 
     Column(
         Modifier
             .fillMaxSize()
-            .background(RefPaleBg)
+            .background(Color.White)
     ) {
-        RefProfileHeader(
-            farmName = state.settings.farmName.ifBlank { tr(lang, "app") },
-            subtitle = "${state.settings.village.ifBlank { "Punjab, Pakistan" }} • ${tr(lang, "activeToday")}",
-            theme = state.settings.theme,
-            photoUri = state.settings.profilePhotoUri,
-            onSearch = { searchOpen = !searchOpen },
-            onMenu = { }
+        // WhatsApp-style white header (user's own screenshot): bold black
+        // title, menu on the right — no green header on list screens.
+        WhatsAppListHeader(
+            title = state.settings.farmName.ifBlank { tr(lang, "app") },
+            onMenu = onMenu
         )
         HomePillTabs(pill, onPill, lang)
         if (pill != HomePill.SABZIYAN) {
@@ -127,7 +135,8 @@ fun CropListScreen(
                     HomePill.UDHAR -> OutlinedButton(onClick = {
                         // onOpenUdhar opens one contact by id; with no
                         // contacts yet, fall back to the Home Udhar view.
-                        val first = state.udhar.firstOrNull()
+                        // #6: only the active farm's contacts count here.
+                        val first = state.udhar.firstOrNull { it.farmId == state.settings.activeFarmId }
                         if (first != null) onOpenUdhar(first.id) else onPill(HomePill.UDHAR)
                     }) { Text(tr(lang, "udhar"), fontSize = 14.sp) }
                     HomePill.TUBEWELL -> OutlinedButton(onClick = onOpenTubewell) { Text(tr(lang, "tubewell"), fontSize = 14.sp) }
@@ -138,9 +147,23 @@ fun CropListScreen(
         }
         val monthCal = Calendar.getInstance()
         val thisMonthPrefix = "%04d-%02d".format(monthCal.get(Calendar.YEAR), monthCal.get(Calendar.MONTH) + 1)
+        // #6: only the active farm's crops (migration guarantees farmId).
+        val activeFarmId = state.settings.activeFarmId
         val filteredCrops = state.crops.filter {
-            (it.name.contains(query, ignoreCase = true) || query.isBlank()) &&
+            it.farmId == activeFarmId &&
+                (it.name.contains(query, ignoreCase = true) || query.isBlank()) &&
                 (!monthOnly || it.date.startsWith(thisMonthPrefix))
+        }
+        // WhatsApp-style: always-visible rounded grey search pill (wired
+        // to the existing name search) + filter chips for the existing
+        // filters only (All / This Month) — no new filter backend.
+        SearchPill(lang, query) { query = it }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(tr(lang, "all"), selected = !monthOnly, onClick = { monthOnly = false })
+            FilterChip(tr(lang, "thisMonth"), selected = monthOnly, onClick = { monthOnly = true })
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -153,24 +176,11 @@ fun CropListScreen(
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "${tr(lang, "thisMonth")}",
-                    color = if (monthOnly) MaterialTheme.colorScheme.onPrimary else RefHeaderGreen,
-                    fontWeight = FontWeight.Bold, fontSize = 14.sp,
-                    modifier = Modifier
-                        .background(if (monthOnly) RefHeaderGreen else RefProfitPillBg, RoundedCornerShape(8.dp))
-                        .clickable { monthOnly = !monthOnly }
-                        .padding(horizontal = 10.dp, vertical = 5.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
                     "+ ${tr(lang, "addEntry")}",
                     color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp,
                     modifier = Modifier.clickable { editTarget = null; showAdd = true }
                 )
             }
-        }
-        if (searchOpen) {
-            Field(tr(lang, "search"), query, { query = it }, )
         }
         LazyColumn(Modifier.weight(1f)) {
             val list = filteredCrops
@@ -180,6 +190,15 @@ fun CropListScreen(
                 // padding follow the user's setting; at 4+ per row only
                 // name + profit fit — Edit/Delete stay on the detail screen.
                 val cs = LocalCardSizes.current
+                if (cs.perRowSafe <= 1) {
+                    // WhatsApp-style flat row (user's own screenshot):
+                    // circular avatar, bold name + grey detail, date
+                    // top-right with green profit below it (badge spot),
+                    // no Edit/Delete, no divider. Tap opens the detail
+                    // screen, where Edit/Delete live.
+                    WhatsAppCropRow(c, lang, cs,
+                        onOpen = { onOpen(c.id) })
+                } else {
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -222,6 +241,7 @@ fun CropListScreen(
                         }
                     }
                 }
+                }
             }
             item { Spacer(Modifier.height(12.dp)) }
         }
@@ -232,12 +252,147 @@ fun CropListScreen(
     }
 }
 
+/**
+ * WhatsApp-style flat sabzi row (used when cards-per-row is 1), matching
+ * the user's own WhatsApp screenshot exactly: full width, NO card /
+ * elevation / rounded shape / divider — circular avatar left, bold name
+ * + grey detail line, TOP-RIGHT small grey date (dd/MM/yyyy, as WhatsApp
+ * shows "25/11/2026") with the green profit below it (the unread-badge
+ * spot — profit must stay visible, it is farm data). NO Edit/Delete in
+ * the row; tap opens the detail screen, where Edit/Delete live.
+ */
+@Composable
+private fun WhatsAppCropRow(
+    c: Crop,
+    lang: String,
+    cs: CardSizes,
+    onOpen: () -> Unit
+) {
+    // Second line: quantity / variety / plot, else the "harvested" label.
+    // The date moved to the top-right, so it is not repeated here.
+    val second = listOfNotNull(
+        c.quantity.takeIf { it.isNotBlank() },
+        c.variety.takeIf { it.isNotBlank() },
+        c.plot.takeIf { it.isNotBlank() }
+    ).joinToString(" • ").ifBlank { tr(lang, "harvested") }
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen() }.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CropAvatar(c, size = 48.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                c.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp,
+                color = RefDarkText, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                second, color = RefMuted, fontSize = cs.bodySp.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                waDate(c.date), color = RefMuted, fontSize = cs.bodySp.sp, maxLines = 1
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                pkr(c.profit), color = RefHeaderGreen, fontWeight = FontWeight.Bold,
+                fontSize = cs.accentSp.sp, maxLines = 1
+            )
+        }
+    }
+}
+
+/**
+ * WhatsApp-style list header (user's own screenshot): WHITE background,
+ * bold BLACK title, menu icon on the right. List screens only — the
+ * rest of the app keeps its green headers. Title is 18sp: the standing
+ * rule caps all text at 18sp, so the screenshot's larger title size is
+ * deliberately not copied.
+ */
+@Composable
+private fun WhatsAppListHeader(title: String, onMenu: (() -> Unit)?) {
+    Row(
+        Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            title, color = Color.Black, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (onMenu != null) {
+            IconButton(onClick = onMenu) {
+                Icon(Icons.Filled.MoreVert, contentDescription = "Menu", tint = Color.Black)
+            }
+        }
+    }
+}
+
+/**
+ * WhatsApp-style rounded grey search pill, always visible. Wired to the
+ * existing name search (the same `query` state the old toggleable field
+ * used) — no new search backend.
+ */
+@Composable
+private fun SearchPill(lang: String, query: String, onQuery: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            .background(Color(0xFFF0F0F0), RoundedCornerShape(24.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Search, contentDescription = null, tint = RefMuted, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        BasicTextField(
+            value = query,
+            onValueChange = onQuery,
+            singleLine = true,
+            textStyle = TextStyle(fontSize = 14.sp, color = RefDarkText),
+            decorationBox = { inner ->
+                Box {
+                    if (query.isEmpty()) Text(tr(lang, "search"), color = RefMuted, fontSize = 14.sp)
+                    inner()
+                }
+            },
+            modifier = Modifier.weight(1f)
+        )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = { onQuery("") }, modifier = Modifier.size(24.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = null, tint = RefMuted, modifier = Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+/**
+ * WhatsApp-style filter chip: white pill with a grey border; the
+ * selected chip gets a light-grey fill (as "All" does in the screenshot).
+ * Maps to EXISTING filters only.
+ */
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        fontSize = 14.sp,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+        color = RefDarkText,
+        modifier = Modifier
+            .background(if (selected) Color(0xFFE8E8E8) else Color.White, RoundedCornerShape(16.dp))
+            .border(1.dp, Color(0xFFD0D0D0), RoundedCornerShape(16.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 7.dp)
+    )
+}
+
 @Composable
 fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: () -> Unit) {
     val state by vm.state.collectAsState()
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var variety by remember { mutableStateOf(existing?.variety ?: "") }
     var date by remember { mutableStateOf(existing?.date ?: todayStr()) }
+    // #7: katai ki tareekh ("" = none — no harvest reminder).
+    var harvestDate by remember { mutableStateOf(existing?.harvestDate ?: "") }
     var plot by remember { mutableStateOf(existing?.plot ?: "") }
     var quantity by remember { mutableStateOf(existing?.quantity ?: "") }
     var profitPct by remember { mutableStateOf(existing?.profitPct?.toString() ?: "") }
@@ -278,12 +433,14 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
                 name = name, variety = variety, date = date, plot = plot,
                 quantity = quantity, profitPct = profitPct.toIntOrNull() ?: existing.profitPct,
                 photoUri = photoUri,
-                partnerName = partnerName, partnerPhone = partnerPhone, partnerPct = partnerPct
+                partnerName = partnerName, partnerPhone = partnerPhone, partnerPct = partnerPct,
+                harvestDate = harvestDate
             ) ?: Crop(
                 name = name, variety = variety, date = date, plot = plot,
                 quantity = quantity, profitPct = profitPct.toIntOrNull() ?: 0,
                 photoUri = photoUri, partnerName = partnerName,
-                partnerPhone = partnerPhone, partnerPct = partnerPct
+                partnerPhone = partnerPhone, partnerPct = partnerPct,
+                harvestDate = harvestDate
             )
             vm.upsertCrop(crop)
             vm.showMessage(tr(lang, "saved"))
@@ -297,6 +454,20 @@ fun CropFormDialog(vm: FarmViewModel, lang: String, existing: Crop?, onDismiss: 
         }
         Field(tr(lang, "variety"), variety, { variety = it })
         DatePickerField(lang, tr(lang, "sowingDate"), date) { date = it }
+        // #7: katai ki tareekh (optional) — date set karne par us din subah
+        // 08:00 reminder khud ban jata hai (upsertCrop sync karta hai);
+        // khaali chhoda to koi reminder nahi. Blank shows "pickDate: "
+        // with nothing after — honest, nothing is set yet.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { DatePickerField(lang, tr(lang, "harvestDate"), harvestDate) { harvestDate = it } }
+            if (harvestDate.isNotBlank()) {
+                Text(
+                    tr(lang, "clear"),
+                    color = RefError, fontSize = 12.sp,
+                    modifier = Modifier.clickable { harvestDate = "" }.padding(8.dp)
+                )
+            }
+        }
         // Plot + Quantity side by side (design v10); mic button kept.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { Field(tr(lang, "plot"), plot, { plot = it }) }
@@ -565,7 +736,7 @@ fun CropDetailScreen(vm: FarmViewModel, lang: String, crop: Crop, onBack: () -> 
                 }
             }
             Field(tr(lang, "label"), label, { label = it })
-            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "amount"), amount, { amount = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), entryDate) { entryDate = it }
         }
     }

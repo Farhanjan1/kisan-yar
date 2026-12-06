@@ -197,6 +197,22 @@ fun FarmAppScreen(vm: FarmViewModel) {
             vm.clearUiMessage()
         }
     }
+    // #2: a failed save must not hide behind the "Saved" message that was
+    // already shown — warn with a retry action. Retrying re-runs save();
+    // if it fails again the flag is set again and the warning returns.
+    LaunchedEffect(state.saveFailed) {
+        if (state.saveFailed) {
+            val result = snackbarHostState.showSnackbar(
+                message = tr(lang, "saveFailed"),
+                actionLabel = tr(lang, "retry"),
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                vm.save()
+            }
+            vm.clearSaveFailed()
+        }
+    }
     LaunchedEffect(state.loadError) {
         if (state.loadError) {
             val result = snackbarHostState.showSnackbar(
@@ -205,8 +221,11 @@ fun FarmAppScreen(vm: FarmViewModel) {
                 duration = SnackbarDuration.Indefinite
             )
             if (result == SnackbarResult.ActionPerformed) {
-                vm.restoreBackup()
+                // #3: use the restore result — a failed restore used to
+                // look exactly like a successful one (silent + flag cleared).
+                val ok = vm.restoreBackup()
                 vm.clearLoadError()
+                vm.showMessage(tr(lang, if (ok) "restoreDone" else "restoreFailed"))
             } else {
                 vm.clearLoadError()
             }
@@ -327,7 +346,8 @@ fun FarmAppScreen(vm: FarmViewModel) {
                             onOpen = { selectedCropId = it },
                             onOpenUdhar = { selectedUdharId = it },
                             onOpenTubewell = { morePage = MorePage.TUBEWELL },
-                            autoOpenAdd = fieldsAutoOpen
+                            autoOpenAdd = fieldsAutoOpen,
+                            onMenu = { morePage = MorePage.MAIN }
                         )
                         tab == Tab.LEDGER -> UdharListScreen(vm, lang) { selectedUdharId = it }
                         tab == Tab.PROFILE -> SettingsScreen(vm, lang, onBack = { tab = Tab.HOME }, shareText = shareText)

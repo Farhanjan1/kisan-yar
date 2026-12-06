@@ -77,7 +77,12 @@ fun UdharListScreen(vm: FarmViewModel, lang: String, onOpen: (String) -> Unit) {
             }
         }
         LazyColumn(Modifier.weight(1f)) {
-            val list = state.udhar.filter { it.name.contains(query, ignoreCase = true) || query.isBlank() }
+            // #6: only the active farm's contacts (totals above already
+            // filter via AppState.udharDena/udharLena).
+            val list = state.udhar.filter {
+                it.farmId == state.settings.activeFarmId &&
+                    (it.name.contains(query, ignoreCase = true) || query.isBlank())
+            }
             if (list.isEmpty()) item { EmptyText(lang) }
             cardGridItems(list, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
                 // Card size + cards per row (Settings): TEACHER FIX — this
@@ -248,7 +253,7 @@ fun UdharDetailScreen(vm: FarmViewModel, lang: String, contact: UdharContact, sh
                     ) else ButtonDefaults.outlinedButtonColors()
                 ) { Text(tr(lang, "liya"), fontWeight = if (txType == "LIYA") FontWeight.Bold else FontWeight.Normal) }
             }
-            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "amount"), amount, { amount = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), date) { date = it }
             Field(tr(lang, "note"), note, { note = it })
         }
@@ -293,9 +298,11 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
         VipHeader(tr(lang, "tubewell"), "", state.settings.theme)
         Spacer(Modifier.height(10.dp))
         GreenButton(tr(lang, "addTubewell")) { openForm(null) }
+        // #6: only the active farm's entries.
+        val farmTubewells = state.tubewells.filter { it.farmId == state.settings.activeFarmId }
         LazyColumn(Modifier.weight(1f)) {
-            if (state.tubewells.isEmpty()) item { EmptyText(lang) }
-            cardGridItems(state.tubewells.sortedByDescending { it.startDate + it.startTime }, perRow = state.settings.cardsPerRow, key = { it.id }) { t ->
+            if (farmTubewells.isEmpty()) item { EmptyText(lang) }
+            cardGridItems(farmTubewells.sortedByDescending { it.startDate + it.startTime }, perRow = state.settings.cardsPerRow, key = { it.id }) { t ->
                 val cs = LocalCardSizes.current
                 // TEACHER FIX: no compact branch before — 5 RowLabelValues +
                 // 3 icon buttons overflowed every dense cell. Share stays
@@ -357,7 +364,7 @@ fun TubewellScreen(vm: FarmViewModel, lang: String, shareText: (String) -> Unit)
         ) {
             if (error) Text(tr(lang, "invalidInput"), color = RefError, fontSize = 12.sp)
             Field(tr(lang, "customer"), customer, { customer = it })
-            Field(tr(lang, "ratePerHour"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "ratePerHour"), rate, { rate = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             // Start date+time and end date+time side by side (design v10).
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) { DatePickerField(lang, tr(lang, "start") + " — " + tr(lang, "date"), startDate, compact = true) { startDate = it } }

@@ -37,7 +37,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Grass
 import androidx.compose.material.icons.filled.Inbox
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -87,7 +86,6 @@ import pk.farmapp.ui.theme.RefSoftGreenBgDeep
 import pk.farmapp.ui.theme.RefSubtitleGold
 import pk.farmapp.ui.theme.RefProfitPillBg
 import pk.farmapp.ui.theme.RefProfitText
-import pk.farmapp.ui.theme.headerGreen
 import pk.farmapp.ui.theme.themePrimary
 
 /** Initials for the circular profile avatar (ref 01 / 04). */
@@ -137,45 +135,6 @@ fun AvatarCircle(name: String, size: Dp = 40.dp, fontSize: Int = 14, photoUri: S
                 initialsOf(name.ifBlank { "Farm" }),
                 color = MaterialTheme.colorScheme.onPrimary, fontSize = fontSize.sp, fontWeight = FontWeight.Bold
             )
-        }
-    }
-}
-
-/**
- * Reference header, screenshot 01: solid deep-green bar, circular profile
- * photo left, farm name + "Punjab, Pakistan • Active today", search + menu.
- */
-@Composable
-fun RefProfileHeader(
-    farmName: String,
-    subtitle: String,
-    theme: String = "green",
-    photoUri: String = "",
-    onSearch: (() -> Unit)? = null,
-    onMenu: (() -> Unit)? = null
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(headerGreen(theme))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AvatarCircle(farmName, photoUri = photoUri)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(farmName.ifBlank { "Farm" }, color = MaterialTheme.colorScheme.onPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f), fontSize = 12.sp)
-        }
-        if (onSearch != null) {
-            IconButton(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = "Search", tint = MaterialTheme.colorScheme.onPrimary)
-            }
-        }
-        if (onMenu != null) {
-            IconButton(onClick = onMenu) {
-                Icon(Icons.Filled.MoreVert, contentDescription = "Menu", tint = MaterialTheme.colorScheme.onPrimary)
-            }
         }
     }
 }
@@ -369,6 +328,39 @@ fun CropPhotoThumb(crop: Crop, size: Dp = 56.dp) {
                 model = crop.photoUri,
                 contentDescription = crop.name,
                 modifier = Modifier.size(size).clip(RoundedCornerShape(12.dp)),
+                contentScale = ContentScale.Crop,
+                placeholder = rememberVectorPainter(Icons.Filled.Grass),
+                error = rememberVectorPainter(Icons.Filled.Grass)
+            )
+        } else {
+            Icon(
+                Icons.Filled.Grass,
+                contentDescription = crop.name,
+                tint = FarmGreen,
+                modifier = Modifier.size(size * 0.48f)
+            )
+        }
+    }
+}
+
+/** Circular crop avatar for WhatsApp-style rows: the picked photo when
+ *  set, otherwise the same crisp vector leaf on soft green. Unlike
+ *  CropPhotoThumb (rounded 12dp square) this is a true circle, like a
+ *  WhatsApp chat avatar. */
+@Composable
+fun CropAvatar(crop: Crop, size: Dp = 48.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(RefSoftGreenBg),
+        contentAlignment = Alignment.Center
+    ) {
+        if (crop.photoUri.isNotBlank()) {
+            AsyncImage(
+                model = crop.photoUri,
+                contentDescription = crop.name,
+                modifier = Modifier.size(size).clip(CircleShape),
                 contentScale = ContentScale.Crop,
                 placeholder = rememberVectorPainter(Icons.Filled.Grass),
                 error = rememberVectorPainter(Icons.Filled.Grass)
@@ -624,6 +616,24 @@ fun CompactDialog(
     }
 }
 
+/**
+ * #5: Urdu/Arabic-Indic digits (۱۲۳ / ١٢٣) — Char.isDigit() accepts them
+ * but toLongOrNull()/toDoubleOrNull() parse ASCII only, so "۱۲۳" silently
+ * became 0. Normalise BOTH ranges to ASCII before the isDigit() filter.
+ * Both branches are explicit (each digit from its own base) so a future
+ * reader never has to guess which range a branch covers.
+ * PIN fields must NOT use this — a PIN is stored/compared as a string,
+ * so an Urdu-digit PIN already works consistently there.
+ */
+fun normalizeDigits(input: String): String =
+    input.map { c ->
+        when (c) {
+            in '۰'..'۹' -> '0' + (c - '۰') // Urdu/Farsi digits U+06F0–U+06F9
+            in '٠'..'٩' -> '0' + (c - '٠') // Arabic digits U+0660–U+0669
+            else -> c
+        }
+    }.joinToString("")
+
 @Composable
 fun Field(label: String, value: String, onChange: (String) -> Unit, number: Boolean = false) {
     // Shared compact premium form field — sizes come from the user's saved
@@ -668,7 +678,7 @@ val LocalFormSizes = compositionLocalOf { FormSizes() }
  * (VipCard, RecentCropCard, crop list card); screens read the same values
  * from state.settings directly for the grid column count.
  */
-data class CardSizes(val size: String = "normal", val perRow: Int = 2) {
+data class CardSizes(val size: String = "normal", val perRow: Int = 1) {
     /** Only the user-chosen values are valid; anything else falls back to 2. */
     val perRowSafe: Int get() = if (perRow in listOf(1, 2, 3, 4, 5, 10)) perRow else 2
     /** Title font size inside list cards (sp). */

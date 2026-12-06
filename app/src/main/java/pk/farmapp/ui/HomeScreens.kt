@@ -93,6 +93,7 @@ import pk.farmapp.data.newId
 import pk.farmapp.data.pkr
 import pk.farmapp.data.todayStr
 import pk.farmapp.data.tr
+import pk.farmapp.data.waDate
 import pk.farmapp.ui.theme.RefBlue
 import pk.farmapp.ui.theme.RefError
 import pk.farmapp.ui.theme.RefHeaderGreen
@@ -156,7 +157,12 @@ private fun inMonth(dateStr: String, year: Int, month: Int): Boolean {
 private fun monthTotals(state: AppState, year: Int, month: Int): Triple<Long, Long, Long> {
     var kharcha = 0L
     var bikri = 0L
+    // #6: only the ACTIVE farm's crops count here — tractor/workers/sales
+    // stay global by MVP scope (they have no farmId). This split is
+    // deliberate, not an oversight: see the Stage 3 report.
+    val activeFarmId = state.settings.activeFarmId
     state.crops.forEach { c ->
+        if (c.farmId != activeFarmId) return@forEach
         c.entries.forEach { e ->
             if (inMonth(e.date, year, month)) {
                 if (e.kind == "BIKRI") bikri += e.amount else kharcha += e.amount
@@ -230,9 +236,18 @@ fun HomeScreen(
 ) {
     val state by vm.state.collectAsState()
     val s = state.settings
+    // #6: the pill lists below show ONLY the active farm's rows
+    // (migration guarantees every record has a farmId).
+    val activeFarmId = s.activeFarmId
+    val farmCrops = state.crops.filter { it.farmId == activeFarmId }
+    val farmUdhar = state.udhar.filter { it.farmId == activeFarmId }
+    val farmTubewells = state.tubewells.filter { it.farmId == activeFarmId }
     // Card size + cards per row (Settings): the Home pill lists render in
     // a grid of s.cardsPerRow cards; the cards read their sizes from cs.
     val cs = LocalCardSizes.current
+    // TEACHER NOTE: the header totals below (totalBikri/totalProfit) are
+    // GLOBAL by MVP scope — the pill lists under them are farm-filtered
+    // (#6). Same deliberate split as monthTotals, not an oversight.
     val margin = if (state.totalBikri > 0) (state.totalProfit * 100 / state.totalBikri).toInt() else 0
     Column(
         Modifier
@@ -248,6 +263,10 @@ fun HomeScreen(
                     photoUri = s.profilePhotoUri,
                     onSettings = onOpenSettings
                 )
+            }
+            // #6: farm switcher — only when there is more than one farm.
+            if (s.farms.size > 1) {
+                item { FarmSwitcherRow(vm, lang) }
             }
             item {
                 Row(
@@ -324,15 +343,15 @@ fun HomeScreen(
                             )
                         }
                     }
-                    if (state.crops.isEmpty()) {
+                    if (farmCrops.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        cardGridItems(state.crops, perRow = s.cardsPerRow, key = { it.id }) { c ->
+                        cardGridItems(farmCrops, perRow = s.cardsPerRow, key = { it.id }) { c ->
                             RecentCropCard(c, lang) { onOpenCrop(c.id) }
                         }
                         item {
                             Text(
-                                "${state.crops.size} / ${state.crops.size} " + tr(lang, "showingEntries"),
+                                "${farmCrops.size} / ${farmCrops.size} " + tr(lang, "showingEntries"),
                                 color = RefMuted, fontSize = 12.sp, textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                             )
@@ -349,10 +368,10 @@ fun HomeScreen(
                             Text(pkr(state.udharDena - state.udharLena), fontWeight = FontWeight.Bold, fontSize = 14.sp, color = RefHeaderGreen)
                         }
                     }
-                    if (state.udhar.isEmpty()) {
+                    if (farmUdhar.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        cardGridItems(state.udhar, perRow = s.cardsPerRow, key = { it.id }) { u ->
+                        cardGridItems(farmUdhar, perRow = s.cardsPerRow, key = { it.id }) { u ->
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp).clickable { onOpenUdhar(u.id) },
                                 shape = RoundedCornerShape(14.dp),
@@ -384,10 +403,10 @@ fun HomeScreen(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                         )
                     }
-                    if (state.tubewells.isEmpty()) {
+                    if (farmTubewells.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        cardGridItems(state.tubewells, perRow = s.cardsPerRow, key = { it.id }) { t ->
+                        cardGridItems(farmTubewells, perRow = s.cardsPerRow, key = { it.id }) { t ->
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp),
                                 shape = RoundedCornerShape(14.dp),
@@ -442,10 +461,10 @@ fun HomeScreen(
                             }
                         }
                     }
-                    if (state.crops.isEmpty()) {
+                    if (farmCrops.isEmpty()) {
                         item { EmptyText(lang) }
                     } else {
-                        cardGridItems(state.crops, perRow = s.cardsPerRow, key = { it.id }) { c ->
+                        cardGridItems(farmCrops, perRow = s.cardsPerRow, key = { it.id }) { c ->
                             val (m, d) = DesiCalendar.desiMonthDay(c.date)
                             Card(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = cs.cardSideDp.dp, vertical = 4.dp).clickable { onOpenCrop(c.id) },
@@ -546,12 +565,92 @@ fun HomeScreen(
     }
 }
 
-/** Recent-activity crop row, screenshot 04: photo thumb, name, date, profit, sold kg, chevron. */
+/**
+ * #6: farm switcher — Home header ke neeche, sirf jab 1 se zyada farms
+ * hon. The active farm's name is bold in the menu; tapping another farm
+ * switches every list, total and report to it (via setActiveFarm).
+ */
+@Composable
+private fun FarmSwitcherRow(vm: FarmViewModel, lang: String) {
+    val state by vm.state.collectAsState()
+    val s = state.settings
+    var expanded by remember { mutableStateOf(false) }
+    val active = s.farms.firstOrNull { it.id == s.activeFarmId } ?: s.farms.firstOrNull()
+    if (active == null) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            active.name.ifBlank { tr(lang, "farm") },
+            fontWeight = FontWeight.Bold, fontSize = 14.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Box {
+            OutlinedButton(onClick = { expanded = true }) {
+                Text(tr(lang, "switchFarm"), fontSize = 12.sp)
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                s.farms.forEach { f ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                f.name.ifBlank { tr(lang, "farm") },
+                                fontWeight = if (f.id == s.activeFarmId) FontWeight.Bold else FontWeight.Normal
+                            )
+                        },
+                        onClick = { vm.setActiveFarm(f.id); expanded = false }
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Recent-activity crop row, WhatsApp-style: circular avatar, bold name + grey detail, date top-right with profit below, no divider. */
 @Composable
 fun RecentCropCard(crop: Crop, lang: String, onClick: () -> Unit) {
     // Card size + cards per row (Settings): title/body/thumb/padding follow
     // the user's setting; at 4+ cards per row only name + profit fit.
     val cs = LocalCardSizes.current
+    if (cs.perRowSafe <= 1) {
+        // WhatsApp-style flat row (user's own screenshot): circular
+        // avatar, bold name + grey detail, TOP-RIGHT small grey date
+        // with green profit below it (badge spot), no divider.
+        // Second line: sold info first, else quantity/variety/plot.
+        val second = if (crop.soldKg > 0 && crop.ratePerKg > 0) {
+            "${tr(lang, "sold")} ${crop.soldKg.toInt()} kg @ ${pkr(crop.ratePerKg)}/kg"
+        } else {
+            listOfNotNull(
+                crop.quantity.takeIf { it.isNotBlank() },
+                crop.variety.takeIf { it.isNotBlank() },
+                crop.plot.takeIf { it.isNotBlank() }
+            ).joinToString(" • ").ifBlank { tr(lang, "harvested") }
+        }
+        Row(
+            Modifier.fillMaxWidth().clickable { onClick() }.padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CropAvatar(crop, size = 48.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(crop.name, fontWeight = FontWeight.Bold, fontSize = cs.titleSp.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(second, color = RefMuted, fontSize = cs.bodySp.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    waDate(crop.date), color = RefMuted, fontSize = cs.bodySp.sp, maxLines = 1
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    pkr(crop.profit),
+                    color = RefHeaderGreen, fontWeight = FontWeight.Bold, fontSize = cs.accentSp.sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    } else {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -592,6 +691,7 @@ fun RecentCropCard(crop: Crop, lang: String, onClick: () -> Unit) {
             }
         }
     }
+    }
 }
 
 /**
@@ -605,10 +705,12 @@ fun CalendarScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, onOpenCr
     val state by vm.state.collectAsState()
     val (desiMonth, _) = DesiCalendar.desiMonthDay(Calendar.getInstance())
     var selectedDay by remember { mutableStateOf<Int?>(null) }
+    // #6: the calendar shows only the active farm's crops.
+    val farmCrops = state.crops.filter { it.farmId == state.settings.activeFarmId }
     // Day of the current desi month -> first crop planted that day.
-    val cropsByDay: Map<Int, Crop> = remember(state.crops, desiMonth) {
+    val cropsByDay: Map<Int, Crop> = remember(farmCrops, desiMonth) {
         val map = mutableMapOf<Int, Crop>()
-        state.crops.forEach { c ->
+        farmCrops.forEach { c ->
             val (m, d) = DesiCalendar.desiMonthDay(c.date)
             if (m == desiMonth && !map.containsKey(d)) map[d] = c
         }
@@ -673,8 +775,8 @@ fun CalendarScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, onOpenCr
         Spacer(Modifier.height(8.dp))
         Text(tr(lang, "planted"), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         LazyColumn(Modifier.weight(1f)) {
-            if (state.crops.isEmpty()) item { EmptyText(lang) }
-            cardGridItems(state.crops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
+            if (farmCrops.isEmpty()) item { EmptyText(lang) }
+            cardGridItems(farmCrops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
                 val (m, d) = DesiCalendar.desiMonthDay(c.date)
                 // TEACHER FIX: the icon + long-text Row overflowed dense
                 // cells; DensityCard shows the name only at 4+ per row.
@@ -867,15 +969,17 @@ private fun filteredCsv(state: AppState, year: Int, month: Int): String {
     b.append("Kul Kharcha,").append(kharcha).append("\n")
     b.append("Kul Farokht,").append(bikri).append("\n\n")
     b.append("Sabzi,Tareekh,Kharcha,Bikri,Munafa,Hissedar,Hissa %\n")
-    state.crops.filter { inMonth(it.date, year, month) }.forEach { c ->
+    // #6: only the active farm's rows (same split as monthTotals).
+    val activeFarmId = state.settings.activeFarmId
+    state.crops.filter { it.farmId == activeFarmId && inMonth(it.date, year, month) }.forEach { c ->
         b.append("${c.name},${c.date},${c.kharcha},${c.bikri},${c.profit},${c.partnerName},${c.partnerPct}\n")
     }
     b.append("\nUdhar,Phone,Diya,Liya,Balance\n")
-    state.udhar.filter { u -> u.tx.any { inMonth(it.date, year, month) } }.forEach { u ->
+    state.udhar.filter { u -> u.farmId == activeFarmId && u.tx.any { inMonth(it.date, year, month) } }.forEach { u ->
         b.append("${u.name},${u.phone},${u.diya},${u.liya},${u.balance}\n")
     }
     b.append("\nTubewell,Customer,Rate,Ghante,Bill\n")
-    state.tubewells.filter { inMonth(it.startDate, year, month) }.forEach { t ->
+    state.tubewells.filter { it.farmId == activeFarmId && inMonth(it.startDate, year, month) }.forEach { t ->
         b.append("${t.customer},${t.ratePerHour},${"%.1f".format(t.hours)},${t.bill}\n")
     }
     return b.toString()
@@ -930,17 +1034,19 @@ private fun exportPdfFile(context: Context, state: AppState, year: Int, month: I
         line("Kul Farokht: ${pkr(bikri)}")
         y += 8f
         line("Sabziyan", bold = true)
-        state.crops.filter { inMonth(it.date, year, month) }.forEach { c ->
+        // #6: only the active farm's rows (same split as monthTotals).
+        val activeFarmId = state.settings.activeFarmId
+        state.crops.filter { it.farmId == activeFarmId && inMonth(it.date, year, month) }.forEach { c ->
             line("${c.name} (${c.date}) — Kharcha ${pkr(c.kharcha)}, Bikri ${pkr(c.bikri)}, Munafa ${pkr(c.profit)}")
         }
         y += 8f
         line("Udhar", bold = true)
-        state.udhar.filter { u -> u.tx.any { inMonth(it.date, year, month) } }.forEach { u ->
+        state.udhar.filter { u -> u.farmId == activeFarmId && u.tx.any { inMonth(it.date, year, month) } }.forEach { u ->
             line("${u.name} (${u.phone}) — Balance ${pkr(u.balance)}")
         }
         y += 8f
         line("Tubewell", bold = true)
-        state.tubewells.filter { inMonth(it.startDate, year, month) }.forEach { t ->
+        state.tubewells.filter { it.farmId == activeFarmId && inMonth(it.startDate, year, month) }.forEach { t ->
             line("${t.customer} — ${"%.1f".format(t.hours)} ghante, Bill ${pkr(t.bill)}")
         }
         doc.finishPage(page)
@@ -964,8 +1070,11 @@ fun ReportsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText
     val monthNames = remember { java.text.DateFormatSymbols(Locale.US).shortMonths.take(12) }
     val years = remember { (currentYear - 4..currentYear).toList().reversed() }
     val (mKharcha, mBikri, mProfit) = monthTotals(state, selYear, selMonth)
-    val filteredCrops = state.crops.filter { inMonth(it.date, selYear, selMonth) }
-    val mUdhar = state.udhar.sumOf { u ->
+    // #6: the report lists show only the active farm's rows (monthTotals
+    // already filters its crop part the same way).
+    val activeFarmId = state.settings.activeFarmId
+    val filteredCrops = state.crops.filter { it.farmId == activeFarmId && inMonth(it.date, selYear, selMonth) }
+    val mUdhar = state.udhar.filter { it.farmId == activeFarmId }.sumOf { u ->
         u.tx.filter { inMonth(it.date, selYear, selMonth) }
             .sumOf { if (it.type == "DIYA") it.amount else -it.amount }
     }
@@ -1019,7 +1128,10 @@ fun ReportsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareText
         LazyColumn(Modifier.weight(1f)) {
             if (filteredCrops.isEmpty()) item { EmptyText(lang) }
             // Charts (v6): monthly trend, expense donut, per-crop profit bars.
-            item { FarmChartsSection(state, lang); Spacer(Modifier.height(8.dp)) }
+            // #6: charts get a farm-filtered copy of the state (crops only —
+            // tractor/workers/sales stay global, same as monthTotals). NOT
+            // the month-filtered list: the trend chart needs all months.
+            item { FarmChartsSection(state.copy(crops = state.crops.filter { it.farmId == activeFarmId }), lang); Spacer(Modifier.height(8.dp)) }
             cardGridItems(filteredCrops, perRow = state.settings.cardsPerRow, key = { it.id }) { c ->
                 // TEACHER FIX: 3 RowLabelValues overflowed dense cells
                 // (no weights/ellipsis); DensityCard keeps name + profit.

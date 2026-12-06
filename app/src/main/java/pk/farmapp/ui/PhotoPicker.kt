@@ -125,8 +125,25 @@ fun Context.savePickedPhoto(uri: Uri): String? {
         } catch (_: Exception) { }
         val dir = File(filesDir, "photos").apply { if (!exists()) mkdirs() }
         val out = File(dir, "photo_${UUID.randomUUID()}.jpg")
+        // TEACHER FIX (OOM): NEVER decode the full-resolution bitmap.
+        // A 50MP camera photo (Vivo Y29) is ~150-200MB as ARGB_8888 —
+        // decoding it whole kills the process with OutOfMemoryError and
+        // the app just closes (no toast, no crash dialog). So:
+        // 1) read the dimensions only (inJustDecodeBounds allocates nothing),
+        // 2) pick a power-of-two inSampleSize so the longest side is ≤1280px,
+        // 3) decode sampled on a FRESH stream (the bounds pass consumed the first).
+        // Peak bitmap is then ~5MB instead of ~200MB.
+        val bounds = BitmapFactory.Options()
+        contentResolver.openInputStream(uri)?.use { input ->
+            bounds.inJustDecodeBounds = true
+            BitmapFactory.decodeStream(input, null, bounds)
+        }
+        val longest = maxOf(bounds.outWidth, bounds.outHeight)
+        var sample = 1
+        while (longest / sample > 1280) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val bitmap = contentResolver.openInputStream(uri)?.use { input ->
-            BitmapFactory.decodeStream(input)
+            BitmapFactory.decodeStream(input, null, opts)
         }
         if (bitmap != null) {
             // Compressed + downscaled save (Minor 11): no full-size originals kept.
@@ -134,8 +151,9 @@ fun Context.savePickedPhoto(uri: Uri): String? {
             FileOutputStream(out).use { output ->
                 scaled.compress(Bitmap.CompressFormat.JPEG, 85, output)
             }
-            if (scaled != bitmap) scaled.recycle()
-            bitmap.recycle()
+            // downscaleBitmap already recycled `bitmap` when it made a new
+            // one; recycle exactly once, whichever bitmap survived.
+            if (scaled != bitmap) scaled.recycle() else bitmap.recycle()
         } else {
             contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(out).use { output -> input.copyTo(output) }

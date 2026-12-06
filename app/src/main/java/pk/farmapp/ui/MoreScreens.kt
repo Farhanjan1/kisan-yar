@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.Lock
@@ -101,6 +102,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import pk.farmapp.BuildConfig
 import pk.farmapp.data.FamilyMember
+import pk.farmapp.data.Farm
 import pk.farmapp.data.FarmViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -303,7 +305,7 @@ fun WorkersScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             }
         ) {
             Field(tr(lang, "name"), name, { name = it })
-            Field(tr(lang, "wage"), wage, { wage = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "wage"), wage, { wage = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), date) { date = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr(lang, "present"))
@@ -394,7 +396,7 @@ fun TractorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     ) { Text(k, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
                 }
             }
-            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "amount"), amount, { amount = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), date) { date = it }
             if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
         }
@@ -477,7 +479,7 @@ fun StockScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                     ) { Text(k, fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal) }
                 }
             }
-            Field(tr(lang, "qty"), qty, { qty = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
+            Field(tr(lang, "qty"), qty, { qty = normalizeDigits(it).filter { c -> c.isDigit() || c == '.' } }, number = true)
             if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
         }
     }
@@ -554,7 +556,7 @@ fun SalesScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
         ) {
             Field(tr(lang, "buyer"), buyer, { buyer = it })
             Field(tr(lang, "crops"), crop, { crop = it })
-            Field(tr(lang, "amount"), amount, { amount = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "amount"), amount, { amount = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), date) { date = it }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr(lang, "udhar"))
@@ -628,7 +630,7 @@ fun LandScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             }
         ) {
             Field(tr(lang, "name"), name, { name = it })
-            Field(tr(lang, "acres"), acres, { acres = it.filter { c -> c.isDigit() || c == '.' } }, number = true)
+            Field(tr(lang, "acres"), acres, { acres = normalizeDigits(it).filter { c -> c.isDigit() || c == '.' } }, number = true)
             Field(tr(lang, "crops"), crop, { crop = it })
             if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
         }
@@ -792,7 +794,7 @@ fun MandiScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
             }
         ) {
             Field(tr(lang, "crops"), crop, { crop = it })
-            Field(tr(lang, "amount"), rate, { rate = it.filter { c -> c.isDigit() } }, number = true)
+            Field(tr(lang, "amount"), rate, { rate = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
             DatePickerField(lang, tr(lang, "date"), date) { date = it }
             if (error.isNotEmpty()) Text(error, color = RefError, fontSize = 12.sp)
         }
@@ -849,8 +851,8 @@ fun DoctorScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit) {
                         }
                         if (selected == s) {
                             Spacer(Modifier.height(8.dp))
-                            Field(tr(lang, "days"), days, { days = it.filter { c -> c.isDigit() } }, number = true)
-                            Field(tr(lang, "quantity"), plants, { plants = it.filter { c -> c.isDigit() } }, number = true)
+                            Field(tr(lang, "days"), days, { days = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
+                            Field(tr(lang, "quantity"), plants, { plants = normalizeDigits(it).filter { c -> c.isDigit() } }, number = true)
                             Spacer(Modifier.height(6.dp))
                             Text(tr(lang, "advice") + ": " + advice[s], fontSize = cs.labelSp.sp)
                         }
@@ -890,6 +892,13 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
     var showImportConfirm by remember { mutableStateOf(false) }
     var pendingImportText by remember { mutableStateOf<String?>(null) }
     var showClearDemo by remember { mutableStateOf(false) }
+    // #8: in-app map screen (osmdroid).
+    var showMap by remember { mutableStateOf(false) }
+    // #6: farms section — edit/add dialog + delete dialog state.
+    var farmEdit by remember { mutableStateOf<Farm?>(null) }
+    var farmEditName by remember { mutableStateOf("") }
+    var farmEditVillage by remember { mutableStateOf("") }
+    var farmDelete by remember { mutableStateOf<Farm?>(null) }
 
     val pinIsSet = pinStored.isNotEmpty() || s.pin.isNotEmpty()
     val langName = when (s.language) {
@@ -937,6 +946,13 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
 
     if (showEdit) {
         ProfileEditScreen(vm, lang, onBack = { showEdit = false })
+        return
+    }
+
+    // #8: full-screen in-app map (osmdroid) — same back behaviour as the
+    // profile edit above: back returns to the Settings list.
+    if (showMap) {
+        FarmMapScreen(vm, lang, onBack = { showMap = false })
         return
     }
 
@@ -1076,7 +1092,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         OutlinedTextField(
                             value = customXText,
                             onValueChange = { t ->
-                                customXText = t.filter { it.isDigit() }.take(2)
+                                customXText = normalizeDigits(t).filter { it.isDigit() }.take(2)
                                 val v = customXText.toIntOrNull()
                                 if (v != null && v in 1..16) vm.updateSettings(s.copy(cropCustomX = v))
                             },
@@ -1101,7 +1117,7 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                         OutlinedTextField(
                             value = customYText,
                             onValueChange = { t ->
-                                customYText = t.filter { it.isDigit() }.take(2)
+                                customYText = normalizeDigits(t).filter { it.isDigit() }.take(2)
                                 val v = customYText.toIntOrNull()
                                 if (v != null && v in 1..16) vm.updateSettings(s.copy(cropCustomY = v))
                             },
@@ -1305,6 +1321,49 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
                             Text(tr(lang, "openInMaps"), fontSize = 14.sp)
                         }
                     }
+                    // #8: in-app map (osmdroid, free, no key) — the button
+                    // above stays as the fallback. The map screen itself
+                    // shows a message when no location is saved yet.
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showMap = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Map, contentDescription = null, tint = RefHeaderGreen, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(tr(lang, "openMap"), fontSize = 14.sp)
+                    }
+                }
+            }
+            // ---- Farms / Meri Zameenein (#6) ----
+            item { SettingsSectionHeader(tr(lang, "farms")) }
+            item {
+                SettingsCard {
+                    // Tap a row to switch to that farm (✓ = active);
+                    // the pencil edits its name/village.
+                    s.farms.forEach { f ->
+                        SettingsRow(
+                            icon = Icons.Filled.Home,
+                            title = f.name.ifBlank { tr(lang, "farm") } + if (f.id == s.activeFarmId) " ✓" else "",
+                            subtitle = f.village,
+                            onClick = { vm.setActiveFarm(f.id) },
+                            trailing = {
+                                IconButton(onClick = {
+                                    farmEdit = f
+                                    farmEditName = f.name
+                                    farmEditVillage = f.village
+                                }) {
+                                    Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(20.dp), tint = RefHeaderGreen)
+                                }
+                            }
+                        )
+                        SettingsDivider()
+                    }
+                    GreenButton(tr(lang, "addFarm")) {
+                        farmEdit = Farm()
+                        farmEditName = ""
+                        farmEditVillage = ""
+                    }
                 }
             }
             // ---- Danger zone: demo data ----
@@ -1334,6 +1393,71 @@ fun SettingsScreen(vm: FarmViewModel, lang: String, onBack: () -> Unit, shareTex
         }
     }
     // ---- Dialogs ----
+    // #6: farm add/edit — name/village only (location stays in the
+    // Location section above, per active farm).
+    if (farmEdit != null) {
+        val f = farmEdit!!
+        val isNew = s.farms.none { it.id == f.id }
+        CompactDialog(
+            lang = lang,
+            title = if (isNew) tr(lang, "addFarm") else tr(lang, "edit"),
+            onDismiss = { farmEdit = null },
+            onSave = {
+                if (farmEditName.isBlank()) return@CompactDialog
+                vm.upsertFarm(f.copy(name = farmEditName.trim(), village = farmEditVillage.trim()))
+                vm.showMessage(tr(lang, "saved"))
+                farmEdit = null
+            }
+        ) {
+            Field(tr(lang, "farmName"), farmEditName, { farmEditName = it })
+            Field(tr(lang, "village"), farmEditVillage, { farmEditVillage = it })
+            // Delete: only for an existing farm, and never the last one.
+            if (!isNew && s.farms.size > 1) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { farmDelete = f; farmEdit = null },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(tr(lang, "delete"), color = RefError, fontSize = 14.sp) }
+            }
+        }
+    }
+    // #6: farm delete — move its data to another farm, or delete with it.
+    // The last farm has no delete button, so farms never becomes empty.
+    farmDelete?.let { f ->
+        AlertDialog(
+            onDismissRequest = { farmDelete = null },
+            title = { FormTitle(f.name.ifBlank { tr(lang, "farm") }) },
+            text = {
+                Column {
+                    Text(tr(lang, "deleteFarmHint"), fontSize = 14.sp)
+                    Spacer(Modifier.height(8.dp))
+                    s.farms.filter { it.id != f.id }.forEach { target ->
+                        OutlinedButton(
+                            onClick = {
+                                vm.deleteFarm(f.id, target.id)
+                                vm.showMessage(tr(lang, "deleted"))
+                                farmDelete = null
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(tr(lang, "moveData") + ": " + target.name, fontSize = 14.sp) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            vm.deleteFarm(f.id, null)
+                            vm.showMessage(tr(lang, "deleted"))
+                            farmDelete = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(tr(lang, "deleteWithData"), fontSize = 14.sp, color = RefError) }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { farmDelete = null }) { Text(tr(lang, "cancel"), fontSize = 14.sp) }
+            }
+        )
+    }
     if (showLangDialog) {
         AlertDialog(
             onDismissRequest = { showLangDialog = false },
